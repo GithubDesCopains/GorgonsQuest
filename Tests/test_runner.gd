@@ -22,6 +22,7 @@ func _init():
 	run_test("test_untrusted_level_and_save_data_never_crash", test_untrusted_level_and_save_data_never_crash)
 	run_test("test_boss_body_parts_sit_on_the_body", test_boss_body_parts_sit_on_the_body)
 	run_test("test_editor_fill_and_rectangle_tools", test_editor_fill_and_rectangle_tools)
+	run_test("test_world_2_levels_are_valid_and_introduce_mechanisms", test_world_2_levels_are_valid_and_introduce_mechanisms)
 	run_test("test_solver_finishes_every_world_1_level", test_solver_finishes_every_world_1_level)
 	run_test("test_solver_rejects_impossible_levels", test_solver_rejects_impossible_levels)
 	run_test("test_solver_understands_hammers_and_doors", test_solver_understands_hammers_and_doors)
@@ -525,6 +526,34 @@ func test_solver_finishes_every_world_1_level() -> String:
 		if result.get("status", "") != "solvable":
 			return "World 1 level %d must be solvable, solver says %s" % [level_number, str(result)]
 	return ""
+
+func test_world_2_levels_are_valid_and_introduce_mechanisms() -> String:
+	"""World 2 teaches doors, hammers and mirrors one at a time; the slow full solve is Tools/solve_levels.gd (-- 2 1 19)."""
+	var loader = load("res://Scripts/level_json_loader.gd").new()
+	var checker = load("res://Scripts/level_checker.gd")
+	var first_seen := {"doors": 0, "hammers": 0, "mirrors": 0}
+	for level_number in range(1, 20):
+		var path := "res://Data/Levels/world_2_level_%d.json" % level_number
+		var loaded: Dictionary = loader.load_file(path)
+		if not loaded.get("ok", false):
+			return "World 2 level %d invalid: %s" % [level_number, str(loaded.get("error", ""))]
+		var data: LevelData = loaded["data"]
+		if data.world_idx != 2 or data.level_idx != level_number or data.is_boss_level:
+			return "World 2 level %d has the wrong identity" % level_number
+		var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var warnings: Array = checker.check(doc)
+		if not warnings.is_empty():
+			return "World 2 level %d has warnings: %s" % [level_number, str(warnings)]
+		for key in first_seen:
+			if first_seen[key] == 0 and not doc.get(key, []).is_empty():
+				first_seen[key] = level_number
+	if first_seen["doors"] != 4 or first_seen["hammers"] != 6 or first_seen["mirrors"] != 7:
+		return "Mechanisms must arrive one at a time (doors 4, hammers 6, mirrors 7), got %s" % str(first_seen)
+	# Level 20 is the Hydra: it must still come from the legacy arena, not from a missing puzzle file.
+	var manager = load("res://Scripts/level_manager.gd").new()
+	var boss: LevelData = manager.get_level_data(2, Constants.BOSS_LEVEL)
+	manager.free()
+	return "" if boss.is_boss_level and boss.boss_type == "hydra" else "World 2 level 20 must be the Hydra arena"
 
 func test_solver_rejects_impossible_levels() -> String:
 	var ocean := "~~~~~~~~~~~~~~~~"

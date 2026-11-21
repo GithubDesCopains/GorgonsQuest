@@ -1,0 +1,45 @@
+{
+	"world": 2,
+	"level": 3,
+	"name": "Asphodel Run",
+	"source_note": "Recap of vortexes: step on the vortex and it carries the hero over the river to the far meadow. The polished lane is only a fast way to reach it.",
+	"time_limit": 170,
+	"player_start": [1, 6],
+	"grid": [
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~......~~....~~",
+		"~~......~~.....~",
+		"~~......~~.....~",
+		"~~......~~.....~",
+		"~.......~~.....~",
+		"~~......~~.....~",
+		"~~......~~.....~",
+		"~~......~~.....~",
+		"~~......~~....~~",
+		"~~~.....~~.....~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~"
+	],
+	"soul_urns": [[2, 2], [12, 2], [2, 10], [12, 10]],
+	"enemies": [],
+	"spawners": [
+		{"type": "birdie", "pos": [3, 11], "pattern": ["right", "left"], "interval": 8.0}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [
+		{"pos": [6, 6], "pair_id": "A"},
+		{"pos": [10, 6], "pair_id": "A"}
+	],
+	"slippery_tiles": [[2, 6], [3, 6], [4, 6], [5, 6]],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

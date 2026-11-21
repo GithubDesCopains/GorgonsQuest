@@ -1,0 +1,45 @@
+{
+	"world": 2,
+	"level": 5,
+	"name": "Twin Plates",
+	"source_note": "One door, two plates: both plates must be held at once, so both blocks go against the wall.",
+	"time_limit": 190,
+	"player_start": [1, 7],
+	"grid": [
+		"################",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#..............#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"################"
+	],
+	"soul_urns": [[11, 3], [11, 11]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 3], [3, 11]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [6, 3], "id": "A"},
+		{"pos": [6, 11], "id": "A"}
+	],
+	"doors": [
+		{"pos": [7, 7], "direction": "left", "id": "A"}
+	],
+	"hammers": []
+}

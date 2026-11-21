@@ -1,0 +1,49 @@
+{
+	"world": 2,
+	"level": 13,
+	"name": "Two Keys",
+	"source_note": "One door, two plates. Slide the block east onto the first plate; make the statue in the sealed pit for the second.",
+	"time_limit": 240,
+	"player_start": [2, 6],
+	"grid": [
+		"################",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#..............#",
+		"#.......#......#",
+		"#.......#......#",
+		"#....####......#",
+		"####.####......#",
+		"####.####......#",
+		"#########......#",
+		"#########......#",
+		"################"
+	],
+	"soul_urns": [[12, 2], [12, 8], [11, 13]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [4, 11], "pattern": ["down", "up"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 3]],
+	"bonus_items": [],
+	"mirrors": [
+		{"pos": [4, 9], "orientation": "slash"}
+	],
+	"switches": [
+		{"pos": [7, 3], "id": "A"},
+		{"pos": [4, 10], "id": "A"}
+	],
+	"doors": [
+		{"pos": [7, 6], "direction": "right", "id": "A"}
+	],
+	"hammers": []
+}

@@ -1,0 +1,43 @@
+{
+	"world": 2,
+	"level": 1,
+	"name": "Styx Landing",
+	"source_note": "Recap: three islands on the river Styx. The one-cell strait needs one statue, the two-cell strait needs two.",
+	"time_limit": 170,
+	"player_start": [4, 11],
+	"grid": [
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~........~~~~",
+		"~~~~........~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~........~~~~",
+		"~~~~........~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~........~~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~~........~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~"
+	],
+	"soul_urns": [[4, 2], [11, 2], [11, 6]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [4, 6], "pattern": ["right", "left"], "interval": 5.2},
+		{"type": "noggle", "pos": [12, 11], "pattern": ["right", "left"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

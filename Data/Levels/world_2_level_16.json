@@ -1,0 +1,43 @@
+{
+	"world": 2,
+	"level": 16,
+	"name": "River of Fire",
+	"source_note": "A flame beast burns statues next to it, a jumper hops about. Bridge the Styx in two places with a block and a statue.",
+	"time_limit": 230,
+	"player_start": [4, 8],
+	"grid": [
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~........~~~~",
+		"~~~~........~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~........~~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~~........~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~"
+	],
+	"soul_urns": [[4, 2], [11, 2]],
+	"enemies": [],
+	"spawners": [
+		{"type": "jumper", "pos": [3, 10], "pattern": ["right", "left"], "interval": 8.0},
+		{"type": "flame_beast", "pos": [12, 10], "pattern": ["right", "left"], "interval": 10.0}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[7, 8]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

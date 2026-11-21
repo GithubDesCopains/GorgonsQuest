@@ -4,3 +4,6 @@
 
 # Third-party raw asset pack (Craftpix free license forbids redistributing source files); kept locally only
 Assets/Pix/
+
+# Python bytecode from Tools/*.py
+__pycache__/

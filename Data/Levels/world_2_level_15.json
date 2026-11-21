@@ -1,0 +1,50 @@
+{
+	"world": 2,
+	"level": 15,
+	"name": "Double Lock",
+	"source_note": "Door A opens when the hammer sends the block onto its plate. Beyond it, a statue made in the pit of column 12 holds plate B and opens the way north.",
+	"time_limit": 260,
+	"player_start": [2, 8],
+	"grid": [
+		"################",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........###.###",
+		"#........#.....#",
+		"#..............#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........###.###",
+		"#........###.###",
+		"################"
+	],
+	"soul_urns": [[12, 2], [14, 9]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [12, 13], "pattern": ["down", "up"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 5]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [5, 1], "id": "A"},
+		{"pos": [12, 12], "id": "B"}
+	],
+	"doors": [
+		{"pos": [8, 8], "direction": "right", "id": "A"},
+		{"pos": [12, 6], "direction": "up", "id": "B"}
+	],
+	"hammers": [
+		{"pos": [6, 6], "direction": "up"}
+	]
+}

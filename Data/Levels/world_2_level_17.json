@@ -1,0 +1,47 @@
+{
+	"world": 2,
+	"level": 17,
+	"name": "Cerberus' Kennel",
+	"source_note": "Two gaps, two blocks. The hammer sends the first north up its column; the second is halted by the mirror under the second gap. A birdie and a flame beast patrol the hall.",
+	"time_limit": 260,
+	"player_start": [1, 5],
+	"grid": [
+		"################",
+		"###.####.#######",
+		"#~~~~~~~~~~~~###",
+		"#............###",
+		"#............###",
+		"#............###",
+		"#............###",
+		"#............###",
+		"#............###",
+		"#............###",
+		"################",
+		"################",
+		"################",
+		"################",
+		"################"
+	],
+	"soul_urns": [[3, 1], [8, 1]],
+	"enemies": [],
+	"spawners": [
+		{"type": "birdie", "pos": [12, 4], "pattern": ["right", "left"], "interval": 8.0},
+		{"type": "flame_beast", "pos": [12, 9], "pattern": ["right", "left"], "interval": 10.0}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[2, 5], [5, 8]],
+	"bonus_items": [],
+	"mirrors": [
+		{"pos": [9, 8], "orientation": "backslash"}
+	],
+	"switches": [],
+	"doors": [],
+	"hammers": [
+		{"pos": [4, 6], "direction": "up"}
+	]
+}

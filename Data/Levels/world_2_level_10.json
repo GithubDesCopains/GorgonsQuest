@@ -1,0 +1,46 @@
+{
+	"world": 2,
+	"level": 10,
+	"name": "Forge Gate",
+	"source_note": "The door on the east wall opens only while a block rests on the plate at the top of column 5. Strike the block with the hammer: it flies north.",
+	"time_limit": 180,
+	"player_start": [2, 8],
+	"grid": [
+		"################",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#..............#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"################"
+	],
+	"soul_urns": [[12, 3], [12, 11]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 5]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [5, 1], "id": "A"}
+	],
+	"doors": [
+		{"pos": [8, 8], "direction": "right", "id": "A"}
+	],
+	"hammers": [
+		{"pos": [6, 6], "direction": "up"}
+	]
+}

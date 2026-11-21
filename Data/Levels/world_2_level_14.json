@@ -1,0 +1,43 @@
+{
+	"world": 2,
+	"level": 14,
+	"name": "Twin Anvils",
+	"source_note": "Two gaps, two hammers. Each block slides east into the side of a hammer head, which sends it north up the column of its gap.",
+	"time_limit": 200,
+	"player_start": [7, 9],
+	"grid": [
+		"################",
+		"###.#######.####",
+		"#~~~~~~~~~~~~~~#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"################"
+	],
+	"soul_urns": [[3, 1], [11, 1], [7, 12]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[2, 5], [9, 5]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": [
+		{"pos": [4, 6], "direction": "up"},
+		{"pos": [12, 6], "direction": "up"}
+	]
+}

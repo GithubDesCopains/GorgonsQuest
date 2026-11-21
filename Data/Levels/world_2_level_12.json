@@ -1,0 +1,48 @@
+{
+	"world": 2,
+	"level": 12,
+	"name": "Pit of Echoes",
+	"source_note": "A noggle is sealed in a pit that holds the plate. The mirror starts facing the wrong way: turn it, stand west of it and gaze east, and the beam bends down into the pit.",
+	"time_limit": 200,
+	"player_start": [2, 6],
+	"grid": [
+		"################",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#..............#",
+		"#.......#......#",
+		"#.......#......#",
+		"#....####......#",
+		"####.####......#",
+		"####.####......#",
+		"#########......#",
+		"#########......#",
+		"################"
+	],
+	"soul_urns": [[12, 2], [12, 8], [11, 13]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [4, 11], "pattern": ["down", "up"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [],
+	"bonus_items": [],
+	"mirrors": [
+		{"pos": [4, 9], "orientation": "slash"}
+	],
+	"switches": [
+		{"pos": [4, 10], "id": "A"}
+	],
+	"doors": [
+		{"pos": [7, 6], "direction": "right", "id": "A"}
+	],
+	"hammers": []
+}

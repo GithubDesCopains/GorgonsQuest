@@ -1,0 +1,42 @@
+{
+	"world": 2,
+	"level": 7,
+	"name": "Hall of Mirrors",
+	"source_note": "The only gap in the north wall is at column 5. Push the block east: it stops against the mirror, right under that column. Then push it north.",
+	"time_limit": 180,
+	"player_start": [2, 8],
+	"grid": [
+		"################",
+		"#####.##########",
+		"#~~~~~~~~~~~~~~#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"################"
+	],
+	"soul_urns": [[5, 1], [12, 11]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 5]],
+	"bonus_items": [],
+	"mirrors": [
+		{"pos": [6, 5], "orientation": "backslash"}
+	],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

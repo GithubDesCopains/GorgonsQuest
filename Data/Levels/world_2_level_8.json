@@ -1,0 +1,43 @@
+{
+	"world": 2,
+	"level": 8,
+	"name": "Twin Gaps",
+	"source_note": "Two gaps, two blocks. Each mirror halts a block under the gap it must fill; a block that misses its column is wasted.",
+	"time_limit": 230,
+	"player_start": [2, 7],
+	"grid": [
+		"################",
+		"###.######.#####",
+		"#~~~~~~~~~~~~~~#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"################"
+	],
+	"soul_urns": [[3, 1], [10, 1]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[5, 8], [9, 12]],
+	"bonus_items": [],
+	"mirrors": [
+		{"pos": [11, 8], "orientation": "backslash"},
+		{"pos": [2, 12], "orientation": "backslash"}
+	],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

@@ -1,0 +1,42 @@
+{
+	"world": 2,
+	"level": 2,
+	"name": "Charon's Ferry",
+	"source_note": "Recap of heavy blocks: a block stopped by the wall lines up with the strait; a statue finishes the crossing.",
+	"time_limit": 190,
+	"player_start": [3, 10],
+	"grid": [
+		"~~~~~~~~~~~~~~~~",
+		"~~~~........~~~~",
+		"~~~~........~~~~",
+		"~~~~........~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~........~~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~.....#....~~~",
+		"~~~..........~~~",
+		"~~~~........~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~"
+	],
+	"soul_urns": [[4, 1], [11, 1], [7, 2]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [12, 11], "pattern": ["right", "left"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[5, 10]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

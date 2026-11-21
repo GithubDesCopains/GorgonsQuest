@@ -1,0 +1,44 @@
+{
+	"world": 2,
+	"level": 4,
+	"name": "Gate of Tartarus",
+	"source_note": "A wall splits the hall; its only gap is shut by a door. Push the block against the wall so it rests on the plate.",
+	"time_limit": 150,
+	"player_start": [1, 5],
+	"grid": [
+		"################",
+		"#......#.......#",
+		"#......#.......#",
+		"#..............#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"################"
+	],
+	"soul_urns": [[11, 10], [11, 12]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 5]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [6, 5], "id": "A"}
+	],
+	"doors": [
+		{"pos": [6, 3], "direction": "right", "id": "A"}
+	],
+	"hammers": []
+}

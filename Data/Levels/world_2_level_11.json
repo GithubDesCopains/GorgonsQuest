@@ -1,0 +1,46 @@
+{
+	"world": 2,
+	"level": 11,
+	"name": "Weight of Stone",
+	"source_note": "A petrified noggle can hold a plate too. Gaze at the noggle in column 5, walk round it and shove its statue south onto the plate.",
+	"time_limit": 200,
+	"player_start": [2, 9],
+	"grid": [
+		"################",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#..............#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"#........#.....#",
+		"################"
+	],
+	"soul_urns": [[12, 3], [12, 11]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [5, 5], "pattern": ["down", "up"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [5, 13], "id": "A"}
+	],
+	"doors": [
+		{"pos": [8, 5], "direction": "right", "id": "A"}
+	],
+	"hammers": []
+}

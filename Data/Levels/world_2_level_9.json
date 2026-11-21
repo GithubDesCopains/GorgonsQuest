@@ -1,0 +1,43 @@
+{
+	"world": 2,
+	"level": 9,
+	"name": "Echo Chamber",
+	"source_note": "Three gaps, three blocks. The mirrors halt two blocks under their gaps; the wall halts the third.",
+	"time_limit": 240,
+	"player_start": [7, 7],
+	"grid": [
+		"################",
+		"###.###.###.####",
+		"#~~~~~~~~~~~~~~#",
+		"###..........###",
+		"###..........###",
+		"###..........###",
+		"###..........###",
+		"###..........###",
+		"###..........###",
+		"###..........###",
+		"###..........###",
+		"################",
+		"################",
+		"################",
+		"################"
+	],
+	"soul_urns": [[3, 1], [7, 1], [11, 1]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[4, 5], [8, 7], [7, 9]],
+	"bonus_items": [],
+	"mirrors": [
+		{"pos": [8, 5], "orientation": "backslash"},
+		{"pos": [12, 7], "orientation": "backslash"}
+	],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

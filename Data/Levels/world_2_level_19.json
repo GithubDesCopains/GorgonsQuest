@@ -1,0 +1,46 @@
+{
+	"world": 2,
+	"level": 19,
+	"name": "Gates of Hades",
+	"source_note": "Last puzzle before the Hydra. A block on the plate opens the gate; beyond it, the hammer sends the second block north to bridge the river to the urn.",
+	"time_limit": 280,
+	"player_start": [2, 6],
+	"grid": [
+		"################",
+		"###########.####",
+		"########~~~~~~~#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#..............#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"################",
+		"################",
+		"################",
+		"################",
+		"################"
+	],
+	"soul_urns": [[11, 1]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[2, 3], [9, 5]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [6, 3], "id": "A"}
+	],
+	"doors": [
+		{"pos": [7, 6], "direction": "right", "id": "A"}
+	],
+	"hammers": [
+		{"pos": [12, 6], "direction": "up"}
+	]
+}

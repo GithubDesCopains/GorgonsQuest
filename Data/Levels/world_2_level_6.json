@@ -1,0 +1,42 @@
+{
+	"world": 2,
+	"level": 6,
+	"name": "Hephaestus' Anvil",
+	"source_note": "The only way to the urn is the gap in the north wall. Push the block into the hammer: its swing turns the block north.",
+	"time_limit": 170,
+	"player_start": [2, 8],
+	"grid": [
+		"################",
+		"#####.##########",
+		"#~~~~~~~~~~~~~~#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"################"
+	],
+	"soul_urns": [[5, 1], [12, 11]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 5]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": [
+		{"pos": [6, 6], "direction": "up"}
+	]
+}

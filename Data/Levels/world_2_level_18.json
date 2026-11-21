@@ -1,0 +1,50 @@
+{
+	"world": 2,
+	"level": 18,
+	"name": "Judgment Hall",
+	"source_note": "One door, three plates: two blocks slid against the wall hold two of them, a statue made in the sealed pit holds the third.",
+	"time_limit": 300,
+	"player_start": [2, 6],
+	"grid": [
+		"################",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#..............#",
+		"#.......#......#",
+		"#.......#......#",
+		"#....####......#",
+		"####.####......#",
+		"####.####......#",
+		"#########......#",
+		"#########......#",
+		"################"
+	],
+	"soul_urns": [[12, 2], [12, 8], [11, 13]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [4, 11], "pattern": ["down", "up"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 3], [3, 5]],
+	"bonus_items": [],
+	"mirrors": [
+		{"pos": [4, 9], "orientation": "slash"}
+	],
+	"switches": [
+		{"pos": [7, 3], "id": "A"},
+		{"pos": [7, 5], "id": "A"},
+		{"pos": [4, 10], "id": "A"}
+	],
+	"doors": [
+		{"pos": [7, 6], "direction": "right", "id": "A"}
+	],
+	"hammers": []
+}
