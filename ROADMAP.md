@@ -138,7 +138,9 @@ Les tâches sont ordonnées par priorité et dépendance technique afin d'être 
 
 ### 🧱 Contenu des mondes (19 puzzles + 1 boss chacun)
 Progression voulue : le **monde 1** reste facile et enseigne les bases (regard, pousser, ponts, ressorts, rotateurs, tapis, portes à sens unique, téléporteurs); **à partir du monde 2**, la complexité monte avec les miroirs, les interrupteurs/portes et les marteaux.
-- [⏸️] **TASK-5.2b : Monde 1, niveaux 16 à 19** *(à écrire, sans mécanique avancée)*
+- [x] **TASK-5.2b : Monde 1, niveaux 16 à 19** *(sans mécanique avancée)*
+  - 16 « Stepping Stones » (trois îles en ligne, ponts de statues), 17 « Marble Shore » (sol glissant), 18 « Belt Line » (tapis roulant), 19 « Last Garden » (vortex et bloc poussable). Aucun miroir, interrupteur, porte ni marteau.
+  - Tests étendus aux niveaux 1 à 19 (validation JSON, solveur, intégration). Validation : 83/83 tests, `world1_json_integration_runner` OK; le solveur prouve les 19 puzzles faisables.
 - [⏸️] **TASK-5.3 : Monde 2 (Enfers d'Hadès) : 19 niveaux + Hydre (niveau 20)** *(reporté)*
 - [⏸️] **TASK-5.4 : Monde 3 (Mont Olympe) : 19 niveaux + Chimère (niveau 20)** *(reporté)*
 - [⏸️] **TASK-5.5 : Monde 4 (Labyrinthe du Minotaure) : 19 niveaux + Méduse (niveau 20)** *(reporté)*

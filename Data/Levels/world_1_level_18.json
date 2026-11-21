@@ -1,0 +1,42 @@
+{
+	"world": 1,
+	"level": 18,
+	"name": "Garden R - Belt Line",
+	"source_note": "Easy recap of conveyor belts: the belt carries the hero east along the middle row. Bridge the strait to the north island.",
+	"time_limit": 130,
+	"player_start": [4, 9],
+	"grid": [
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~.......~~~~",
+		"~~~~~.......~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~"
+	],
+	"soul_urns": [[6, 2], [11, 3], [12, 7], [3, 9]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [3, 5], "pattern": ["right", "left"], "interval": 5.2},
+		{"type": "noggle", "pos": [12, 9], "pattern": ["left", "right"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [
+		{"pos": [5, 7], "direction": "right"}, {"pos": [6, 7], "direction": "right"}, {"pos": [7, 7], "direction": "right"},
+		{"pos": [8, 7], "direction": "right"}, {"pos": [9, 7], "direction": "right"}, {"pos": [10, 7], "direction": "right"}
+	],
+	"push_blocks": [],
+	"bonus_items": [{"kind": "ambrosia", "pos": [8, 5]}, {"kind": "ambrosia", "pos": [8, 9]}]
+}

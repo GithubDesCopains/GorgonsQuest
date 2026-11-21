@@ -518,7 +518,7 @@ func _solver_rows(overrides: Dictionary = {}) -> Array:
 	return rows
 
 func test_solver_finishes_every_world_1_level() -> String:
-	for level_number in range(1, 16):
+	for level_number in range(1, 20):
 		var doc = JSON.parse_string(FileAccess.get_file_as_string("res://Data/Levels/world_1_level_%d.json" % level_number))
 		var result: Dictionary = LevelSolver.solve_document(doc)
 		if result.get("status", "") != "solvable":
@@ -1931,7 +1931,7 @@ func test_level_json_loader_valid_and_invalid():
 func test_world_1_json_level_set():
 	var loader = load("res://Scripts/level_json_loader.gd").new()
 	var manager = load("res://Scripts/level_manager.gd").new()
-	for level_number in range(1, 16):
+	for level_number in range(1, 20):
 		var path = "res://Data/Levels/world_1_level_%d.json" % level_number
 		var result = loader.load_file(path)
 		if not result.get("ok", false):
