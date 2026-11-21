@@ -21,6 +21,7 @@ func _init():
 	run_test("test_task_9_2_9_3_event_music_and_sfx", test_task_9_2_9_3_event_music_and_sfx)
 	run_test("test_untrusted_level_and_save_data_never_crash", test_untrusted_level_and_save_data_never_crash)
 	run_test("test_boss_body_parts_sit_on_the_body", test_boss_body_parts_sit_on_the_body)
+	run_test("test_editor_fill_and_rectangle_tools", test_editor_fill_and_rectangle_tools)
 	run_test("test_solver_finishes_every_world_1_level", test_solver_finishes_every_world_1_level)
 	run_test("test_solver_rejects_impossible_levels", test_solver_rejects_impossible_levels)
 	run_test("test_solver_understands_hammers_and_doors", test_solver_understands_hammers_and_doors)
@@ -2787,6 +2788,56 @@ func test_level_editor_undo_erase_and_test_session() -> String:
 	if editor.undo_stack.size() > editor.MAX_UNDO:
 		editor.queue_free()
 		return "Undo history must be capped at MAX_UNDO"
+	editor.queue_free()
+	return ""
+
+func test_editor_fill_and_rectangle_tools() -> String:
+	var editor = load("res://Tools/level_editor.gd").new()
+	editor._build_interface()
+	editor.document = _editor_test_document()
+	var water: int = editor.TILE_CODES.keys().find("~")
+	editor.terrain_picker.selected = water
+	var cell_at := func(x: int, y: int) -> String: return str(editor.document["grid"][y]).substr(x, 1)
+
+	# Rectangle: first click only marks a corner, second click fills (corners given in any order).
+	editor._on_tool_selected(21)
+	editor._on_cell_selected(Vector2i(6, 5))
+	if cell_at.call(6, 5) != "." or editor.grid_view.anchor != Vector2i(6, 5):
+		editor.queue_free()
+		return "First rectangle click must only set the anchor"
+	editor._on_cell_selected(Vector2i(3, 3))
+	for y in range(3, 6):
+		for x in range(3, 7):
+			if cell_at.call(x, y) != "~":
+				editor.queue_free()
+				return "Rectangle should fill (%d,%d)" % [x, y]
+	if cell_at.call(7, 5) != "." or cell_at.call(3, 6) != "." or editor.grid_view.anchor.x >= 0:
+		editor.queue_free()
+		return "Rectangle must stay inside its corners and clear the anchor"
+	# Changing tool cancels a half-made rectangle.
+	editor._on_cell_selected(Vector2i(10, 10))
+	editor._on_tool_selected(0)
+	if editor.grid_view.anchor.x >= 0 or editor.grid_view.single_click:
+		editor.queue_free()
+		return "Switching tool must cancel the anchor and restore dragging"
+
+	# Fill: repaints the connected area only, stops at other terrain, leaves entities alone.
+	editor.document = _editor_test_document()
+	editor.document["grid"][5] = "#....#####....#."  # wall column splits row 5
+	editor.document["soul_urns"] = [[2, 5]]
+	editor._on_tool_selected(20)
+	editor._on_cell_selected(Vector2i(2, 2))
+	if cell_at.call(2, 5) != "~" or cell_at.call(13, 1) != "~":
+		editor.queue_free()
+		return "Fill should reach the connected ground, including past the splitter row"
+	if cell_at.call(0, 0) != "#" or cell_at.call(6, 5) != "#":
+		editor.queue_free()
+		return "Fill must stop at walls"
+	if editor.document["soul_urns"] != [[2, 5]]:
+		editor.queue_free()
+		return "Fill must not move entities"
+	# Filling with the terrain already there must terminate and change nothing.
+	editor._on_cell_selected(Vector2i(2, 2))
 	editor.queue_free()
 	return ""
 

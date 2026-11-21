@@ -159,7 +159,7 @@ Progression voulue : le **monde 1** reste facile et enseigne les bases (regard, 
   - Un niveau de test ne modifie jamais la sauvegarde de campagne.
   - Tests : alertes du vérificateur, annuler/rétablir/effacer/plafond d'historique, routage de session de test.
   - Validation : 50/50 tests; lancement du jeu et de l'éditeur sans erreur de script.
-  - Reste à faire : outil de remplissage et sélection rectangulaire.
+  - Outils « Remplissage (terrain) » (4 voisins, s'arrête aux autres terrains, entités intactes) et « Rectangle (terrain, 2 clics) » (1er clic = coin marqué d'un cadre blanc, 2e clic remplit; changer d'outil annule). Un seul pas d'annulation par action. Test : `test_editor_fill_and_rectangle_tools`; 84/84 tests.
 - [x] **TASK-5.9 : Éléments de niveau du jeu de référence**
   - Murs orange : `#` reste un mur simple, désormais orange. Pilier cassable : `b`, gris, détruit par un tir.
   - Trou d'eau (`o`) : personne ne marche dessus. Un bloc qui glisse passe par-dessus et ne s'y arrête jamais (il recule d'une case si besoin).

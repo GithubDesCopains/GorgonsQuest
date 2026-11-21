@@ -7,6 +7,8 @@ class GridView extends Control:
 
 	var document: Dictionary = {}
 	var tile_size: float = 40.0
+	var single_click := false          # fill / rectangle tools act once per click, never while dragging
+	var anchor := Vector2i(-1, -1)     # first corner of a rectangle being selected
 	var _last_cell := Vector2i(-1, -1)
 
 	func _draw() -> void:
@@ -22,6 +24,8 @@ class GridView extends Control:
 				if not marker.is_empty():
 					draw_string(font, rect.position + Vector2(3, 25), marker, HORIZONTAL_ALIGNMENT_LEFT, tile_size - 4.0, 13, Color.WHITE)
 		_draw_doors()
+		if anchor.x >= 0:
+			draw_rect(Rect2(Vector2(anchor) * tile_size, Vector2.ONE * tile_size), Color.WHITE, false, 3.0)
 
 	func _tile_color(code: String) -> Color:
 		match code:
@@ -113,7 +117,7 @@ class GridView extends Control:
 					cell_erased.emit(cell)
 		elif event is InputEventMouseButton and not event.pressed:
 			_last_cell = Vector2i(-1, -1)
-		elif event is InputEventMouseMotion and _last_cell.x >= 0:
+		elif event is InputEventMouseMotion and _last_cell.x >= 0 and not single_click:
 			var cell := _cell_at(event.position)
 			if cell.x >= 0 and cell != _last_cell:
 				_last_cell = cell
@@ -133,7 +137,8 @@ const TOOLS := [
 	"Rotateur", "Téléporteur", "Sol glissant", "Porte unidirectionnelle",
 	"Tapis roulant", "Boss", "Effacer",
 	"Bloc poussable", "Bonus glace (points)", "Bonus boule P",
-	"Miroir", "Interrupteur", "Porte", "Marteau"
+	"Miroir", "Interrupteur", "Porte", "Marteau",
+	"Remplissage (terrain)", "Rectangle (terrain, 2 clics)"
 ]
 
 var document: Dictionary = {}
@@ -312,7 +317,7 @@ func _build_interface() -> void:
 	tool_picker = OptionButton.new()
 	for index in range(TOOLS.size()):
 		tool_picker.add_item(TOOLS[index], index)
-	tool_picker.item_selected.connect(func(index: int): active_tool = index)
+	tool_picker.item_selected.connect(_on_tool_selected)
 	_add_labeled(panel, "Outil", tool_picker)
 
 	terrain_picker = OptionButton.new()
@@ -491,6 +496,7 @@ func _sync_controls() -> void:
 	boss_arena_size_edit.text = _array_to_text(boss.get("arena_size", [9, 9]))
 	path_label.text = current_path if not current_path.is_empty() else "Nouveau niveau"
 	grid_view.document = document
+	grid_view.anchor = Vector2i(-1, -1)
 	grid_view.queue_redraw()
 	loading_document = false
 
@@ -549,8 +555,52 @@ func _on_cell_selected(pos: Vector2i) -> void:
 			_place_door(pos)
 		19:
 			_place_hammer(pos)
+		20:
+			_flood_fill(pos, _selected_terrain())
+		21:
+			if grid_view.anchor.x < 0:
+				grid_view.anchor = pos   # first corner; nothing changes yet
+				grid_view.queue_redraw()
+				return
+			_fill_rect(grid_view.anchor, pos, _selected_terrain())
+			grid_view.anchor = Vector2i(-1, -1)
 	dirty = true
 	grid_view.queue_redraw()
+
+func _on_tool_selected(index: int) -> void:
+	active_tool = index
+	grid_view.single_click = index == 20 or index == 21
+	grid_view.anchor = Vector2i(-1, -1)   # switching tool cancels a half-made rectangle
+	grid_view.queue_redraw()
+
+func _selected_terrain() -> String:
+	return TILE_CODES.keys()[terrain_picker.selected]
+
+func _set_tile_code(x: int, y: int, code: String) -> void:
+	var row: String = document["grid"][y]
+	document["grid"][y] = row.substr(0, x) + code + row.substr(x + 1)
+
+func _flood_fill(start: Vector2i, code: String) -> void:
+	"""Repaint the connected (4 neighbours) area sharing the clicked cell's terrain. Entities are left alone."""
+	var grid: Array = document["grid"]
+	var target: String = str(grid[start.y]).substr(start.x, 1)
+	if target == code:
+		return
+	var pending: Array[Vector2i] = [start]
+	while not pending.is_empty():
+		var cell: Vector2i = pending.pop_back()
+		if cell.x < 0 or cell.y < 0 or cell.x >= Constants.GRID_COLS or cell.y >= Constants.GRID_ROWS:
+			continue
+		if str(grid[cell.y]).substr(cell.x, 1) != target:
+			continue
+		_set_tile_code(cell.x, cell.y, code)
+		for step in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+			pending.append(cell + step)
+
+func _fill_rect(a: Vector2i, b: Vector2i, code: String) -> void:
+	for y in range(mini(a.y, b.y), maxi(a.y, b.y) + 1):
+		for x in range(mini(a.x, b.x), maxi(a.x, b.x) + 1):
+			_set_tile_code(x, y, code)
 
 func _on_cell_erased(pos: Vector2i) -> void:
 	_erase_at(pos)
