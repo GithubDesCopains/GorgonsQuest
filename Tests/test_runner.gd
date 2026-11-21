@@ -21,6 +21,9 @@ func _init():
 	run_test("test_task_9_2_9_3_event_music_and_sfx", test_task_9_2_9_3_event_music_and_sfx)
 	run_test("test_untrusted_level_and_save_data_never_crash", test_untrusted_level_and_save_data_never_crash)
 	run_test("test_boss_body_parts_sit_on_the_body", test_boss_body_parts_sit_on_the_body)
+	run_test("test_solver_finishes_every_world_1_level", test_solver_finishes_every_world_1_level)
+	run_test("test_solver_rejects_impossible_levels", test_solver_rejects_impossible_levels)
+	run_test("test_solver_understands_hammers_and_doors", test_solver_understands_hammers_and_doors)
 	run_test("test_hammer_deflection_rules", test_hammer_deflection_rules)
 	run_test("test_hammer_strikes_sliding_block", test_hammer_strikes_sliding_block)
 	run_test("test_hammer_mirror_image_and_walls", test_hammer_mirror_image_and_walls)
@@ -495,6 +498,81 @@ func _check_hammer_editor_tool() -> String:
 			result = "Erasing the pivot cell must remove the hammer"
 	editor.free()
 	return result
+
+func _solver_doc(rows: Array, start: Array, urns: Array, extra: Dictionary = {}) -> Dictionary:
+	var doc := {"world": 2, "level": 1, "name": "solver test", "time_limit": 90, "player_start": start, "grid": rows, "soul_urns": urns}
+	for key in extra:
+		doc[key] = extra[key]
+	return doc
+
+func _solver_rows(overrides: Dictionary = {}) -> Array:
+	"""15 rows of walled ground: x 1..14 open, y 1..13 open. 'overrides' maps a row index to a replacement string."""
+	var rows: Array = []
+	for y in range(Constants.GRID_ROWS):
+		if overrides.has(y):
+			rows.append(overrides[y])
+		elif y == 0 or y == Constants.GRID_ROWS - 1:
+			rows.append("################")
+		else:
+			rows.append("#..............#")
+	return rows
+
+func test_solver_finishes_every_world_1_level() -> String:
+	for level_number in range(1, 16):
+		var doc = JSON.parse_string(FileAccess.get_file_as_string("res://Data/Levels/world_1_level_%d.json" % level_number))
+		var result: Dictionary = LevelSolver.solve_document(doc)
+		if result.get("status", "") != "solvable":
+			return "World 1 level %d must be solvable, solver says %s" % [level_number, str(result)]
+	return ""
+
+func test_solver_rejects_impossible_levels() -> String:
+	var ocean := "~~~~~~~~~~~~~~~~"
+	var water: Array = []
+	for y in range(Constants.GRID_ROWS):
+		water.append(ocean)
+	water[5] = "~~~...~~~...~~~~"
+	water[6] = "~~~...~~~...~~~~"
+	# No enemy anywhere: no statue can ever be made, so the second island cannot be reached.
+	var none: Dictionary = LevelSolver.solve_document(_solver_doc(water, [3, 5], [[9, 5]]))
+	if none.get("status", "") != "unsolved" or none.get("unreached", []) != ["9,5"]:
+		return "A far island with no enemy must be unsolvable and name the urn, got %s" % str(none)
+	# A birdie flies: it can never be turned into a statue standing on the ground.
+	var flier: Dictionary = LevelSolver.solve_document(_solver_doc(water, [3, 5], [[9, 5]], {"spawners": [{"type": "birdie", "pos": [4, 6], "pattern": ["right"], "interval": 5.0}]}))
+	if flier.get("status", "") != "unsolved":
+		return "A flying enemy must not make a level solvable, got %s" % str(flier)
+	# A walking enemy can.
+	var walker: Dictionary = LevelSolver.solve_document(_solver_doc(water, [3, 5], [[9, 5]], {"spawners": [{"type": "noggle", "pos": [4, 6], "pattern": ["right", "left"], "interval": 5.0}]}))
+	if walker.get("status", "") != "solvable":
+		return "A walking enemy must make the channel crossable, got %s" % str(walker)
+	var boss: Dictionary = LevelSolver.solve_data(LevelData.create_boss_test_level())
+	if boss.get("status", "") != "skipped":
+		return "Boss levels are not puzzles and must be skipped, got %s" % str(boss)
+	return ""
+
+func test_solver_understands_hammers_and_doors() -> String:
+	# Hammer: the only way to reach the urn is a block struck up column 5 into the water at (5,2).
+	var rows := _solver_rows({1: "#####.##########", 2: "#~~~~~~~~~~~~~~#"})
+	var hammer_doc := _solver_doc(rows, [2, 5], [[5, 1]], {"push_blocks": [[3, 5]], "hammers": [{"pos": [6, 6], "direction": "up"}]})
+	var with_hammer: Dictionary = LevelSolver.solve_document(hammer_doc)
+	if with_hammer.get("status", "") != "solvable" or with_hammer.get("actions", -1) != 1 or with_hammer.get("solution", []) != ["push R"]:
+		return "The hammer must turn one push into a bridge, got %s" % str(with_hammer)
+	hammer_doc.erase("hammers")
+	if LevelSolver.solve_document(hammer_doc).get("status", "") != "unsolved":
+		return "Without the hammer the same level cannot be solved"
+	# Switch and door: a block must rest on the plate (wall behind it) to open the door on the way to the urn.
+	var door_rows := _solver_rows({})
+	for y in range(1, Constants.GRID_ROWS - 1):
+		door_rows[y] = "#.......#......#"
+	door_rows[3] = "#..............#"
+	door_rows[5] = "#......##......#"
+	var door_doc := _solver_doc(door_rows, [2, 5], [[10, 3]], {"push_blocks": [[3, 5]], "switches": [{"pos": [6, 5], "id": "A"}], "doors": [{"pos": [7, 3], "direction": "right", "id": "A"}]})
+	var opened: Dictionary = LevelSolver.solve_document(door_doc)
+	if opened.get("status", "") != "solvable" or opened.get("actions", -1) != 1:
+		return "Pushing the block onto the plate must open the door, got %s" % str(opened)
+	door_doc.erase("push_blocks")
+	if LevelSolver.solve_document(door_doc).get("status", "") != "unsolved":
+		return "A closed door with nothing on its plate must block the level"
+	return ""
 
 func test_slide_path_calculation():
 	var gm = GridManager.new()
