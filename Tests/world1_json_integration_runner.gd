@@ -13,7 +13,7 @@ func run_levels():
 		push_error("GameManager missing")
 		quit(1)
 		return
-	for world in [1, 2, 3]:
+	for world in [1, 2, 3, 4]:
 		for level_number in range(1, 20):
 			gm.level_manager.load_level(world, level_number)
 			await create_timer(0.15).timeout
@@ -26,5 +26,5 @@ func run_levels():
 				push_error("World %d level %d starts player on non-walkable terrain" % [world, level_number])
 				quit(1)
 				return
-	print("✅ JSON integration: worlds 1-3, levels 1-19 loaded and built with valid player start/objectives")
+	print("✅ JSON integration: worlds 1-4, levels 1-19 loaded and built with valid player start/objectives")
 	quit(0)

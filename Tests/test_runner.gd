@@ -24,6 +24,7 @@ func _init():
 	run_test("test_editor_fill_and_rectangle_tools", test_editor_fill_and_rectangle_tools)
 	run_test("test_world_2_levels_are_valid_and_introduce_mechanisms", test_world_2_levels_are_valid_and_introduce_mechanisms)
 	run_test("test_world_3_levels_are_valid_and_use_springs_and_rotators", test_world_3_levels_are_valid_and_use_springs_and_rotators)
+	run_test("test_world_4_mazes_are_valid_and_scroll", test_world_4_mazes_are_valid_and_scroll)
 	run_test("test_big_levels_load_and_grid_follows_level_size", test_big_levels_load_and_grid_follows_level_size)
 	run_test("test_level_camera_follows_and_stays_inside_the_level", test_level_camera_follows_and_stays_inside_the_level)
 	run_test("test_editor_resizes_level_and_keeps_it_valid", test_editor_resizes_level_and_keeps_it_valid)
@@ -586,6 +587,36 @@ func test_world_3_levels_are_valid_and_use_springs_and_rotators() -> String:
 	manager.free()
 	return "" if boss.is_boss_level and boss.boss_type == "chimera" else "World 3 level 20 must be the Chimera arena"
 
+func test_world_4_mazes_are_valid_and_scroll() -> String:
+	"""World 4 is 19 big mazes. They are proved by Tools/solve_world.ps1 -World 4; here: load, size, checker, every urn reachable."""
+	var loader = load("res://Scripts/level_json_loader.gd").new()
+	var checker = load("res://Scripts/level_checker.gd")
+	var previous_area := 0
+	for level_number in range(1, 20):
+		var path := "res://Data/Levels/world_4_level_%d.json" % level_number
+		var loaded: Dictionary = loader.load_file(path)
+		if not loaded.get("ok", false):
+			return "World 4 level %d invalid: %s" % [level_number, str(loaded.get("error", ""))]
+		var data: LevelData = loaded["data"]
+		if data.world_idx != 4 or data.level_idx != level_number or data.is_boss_level:
+			return "World 4 level %d has the wrong identity" % level_number
+		if data.cols * Constants.TILE_SIZE <= Constants.VIEWPORT_WIDTH and data.rows * Constants.TILE_SIZE <= Constants.VIEWPORT_HEIGHT:
+			return "World 4 level %d (%dx%d) fits one screen: it must scroll" % [level_number, data.cols, data.rows]
+		var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var warnings: Array = checker.check(doc)
+		if not warnings.is_empty():
+			return "World 4 level %d has warnings: %s" % [level_number, str(warnings)]
+		if data.soul_urns.is_empty() or data.spawners.is_empty():
+			return "World 4 level %d needs urns and a statue supply" % level_number
+		var area: int = data.cols * data.rows
+		if level_number >= 8 and area < previous_area / 2:
+			return "World 4 must grow: level %d (%d cells) is far smaller than the one before" % [level_number, area]
+		previous_area = area
+	var manager = load("res://Scripts/level_manager.gd").new()
+	var boss: LevelData = manager.get_level_data(4, Constants.BOSS_LEVEL)
+	manager.free()
+	return "" if boss.is_boss_level and boss.boss_type == "medusa" else "World 4 level 20 must be the Medusa arena"
+
 func _big_doc(cols: int, rows: int) -> Dictionary:
 	"""A walled level of any size: hero top-left, one urn bottom-right, one door, one hammer, a warp pair."""
 	var grid: Array = []
@@ -680,6 +711,10 @@ func test_level_camera_follows_and_stays_inside_the_level() -> String:
 	hero.global_position = origin + level_size - Vector2(10, 10)
 	if failure.is_empty() and camera.wanted_position() != origin + level_size - half:
 		failure = "Bottom-right corner: the view must stop at the level edge, got %s" % str(camera.wanted_position())
+	# 20 cells wide fits the screen but not the old board: no scrolling, centred on the level (not stuck to x=384).
+	camera.configure(20, Constants.GRID_ROWS, hero)
+	if failure.is_empty() and (camera.scrolls() or not is_equal_approx(camera.wanted_position().x, origin.x + 20 * Constants.TILE_SIZE * 0.5)):
+		failure = "A 20-wide level must be centred, got %s" % str(camera.wanted_position())
 	# One screen tall but wide: scrolls only horizontally, vertical centre unchanged.
 	camera.configure(48, Constants.GRID_ROWS, hero)
 	hero.global_position = origin + Vector2(1500, 900)

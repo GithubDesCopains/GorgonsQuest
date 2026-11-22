@@ -24,11 +24,13 @@ func configure(cols: int, rows: int, follow: Node2D) -> void:
 
 func wanted_position() -> Vector2:
 	"""Where the camera centre should be: on the hero, but never showing beyond the level. An axis that fits the screen
-	is not scrolled and stays on the old centre (960, 540), which keeps the margins art of a normal level in place."""
+	is not scrolled: the camera sits on the level's centre. For a normal 16x15 level that is (960, 540), the old view, and
+	a level a bit wider than 16 cells but narrower than the screen is centred instead of running off the right edge."""
 	var half := Vector2(Constants.VIEWPORT_WIDTH, Constants.VIEWPORT_HEIGHT) * 0.5
 	var focus := target.global_position if is_instance_valid(target) else half
-	var x := half.x
-	var y := half.y
+	var centre := level_rect.get_center()
+	var x := centre.x
+	var y := centre.y
 	if scrolls_x:
 		x = clampf(focus.x, level_rect.position.x + half.x, level_rect.end.x - half.x)
 	if scrolls_y:
