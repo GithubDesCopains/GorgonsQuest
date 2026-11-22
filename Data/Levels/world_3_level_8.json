@@ -1,0 +1,43 @@
+{
+	"world": 3,
+	"level": 8,
+	"name": "Twin Gusts",
+	"source_note": "Two springs, two blocks, two gaps. A wall splits the north: each gap leads to its own room and its own urn.",
+	"time_limit": 200,
+	"player_start": [2, 10],
+	"grid": [
+		"################",
+		"#.......#......#",
+		"#.......#......#",
+		"#####~#####~####",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"################"
+	],
+	"soul_urns": [[5, 1], [11, 1]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [
+		{"pos": [5, 10], "direction": "up"},
+		{"pos": [11, 10], "direction": "up"}
+	],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 10], [7, 10]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

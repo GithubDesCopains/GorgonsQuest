@@ -5,7 +5,7 @@ Map symbols (every symbol that is not terrain also leaves plain ground under it)
     S hero start   u soul urn   k push block   / \\ mirror   1 2 3 switch plate (ids A B C)
     n noggle (right/left)   N noggle (down/up)   B birdie (flies, never makes a statue)   j jumper   h wall hugger   d hades shadow   f flame beast
     > < ^ V conveyor belt   G ambrosia   O gorgon orb
-Doors, hammers, warps and springs are passed as keyword lists because they sit on edges or need a partner.
+Doors, hammers, warps, springs, rotators (pos, +1/-1) and one-way gates (pos, dir) are passed as keyword lists because they sit on edges or need a partner.
 """
 import json
 from pathlib import Path
@@ -23,13 +23,13 @@ BELTS = {">": "right", "<": "left", "^": "up", "V": "down"}
 PLATES = {"1": "A", "2": "B", "3": "C"}
 
 
-def build(world, number, name, note, time_limit, rows, doors=(), hammers=(), warps=(), springs=()):
+def build(world, number, name, note, time_limit, rows, doors=(), hammers=(), warps=(), springs=(), rotators=(), gates=()):
     assert len(rows) == 15, f"level {number}: {len(rows)} rows"
     doc = {"world": world, "level": number, "name": name, "source_note": note, "time_limit": time_limit,
            "player_start": None, "grid": [], "soul_urns": [], "enemies": [], "spawners": [],
-           "springs": [{"pos": list(p), "direction": d} for p, d in springs], "rotators": [],
+           "springs": [{"pos": list(p), "direction": d} for p, d in springs], "rotators": [{"pos": list(p), "quarter_turns": q} for p, q in rotators],
            "warps": [{"pos": list(p), "pair_id": pid} for p, pid in warps],
-           "slippery_tiles": [], "one_way_gates": [], "conveyors": [], "push_blocks": [], "bonus_items": [],
+           "slippery_tiles": [], "one_way_gates": [{"pos": list(p), "direction": d} for p, d in gates], "conveyors": [], "push_blocks": [], "bonus_items": [],
            "mirrors": [], "switches": [],
            "doors": [{"pos": list(p), "direction": d, "id": i} for p, d, i in doors],
            "hammers": [{"pos": list(p), "direction": d} for p, d in hammers]}

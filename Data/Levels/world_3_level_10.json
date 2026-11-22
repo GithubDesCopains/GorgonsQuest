@@ -1,0 +1,44 @@
+{
+	"world": 3,
+	"level": 10,
+	"name": "Hammer in the Clouds",
+	"source_note": "The hammer head points east: a block pushed down column 5 stops against its side and is thrown east along row 6 into the spring, which flings it north into the gap above column 10.",
+	"time_limit": 190,
+	"player_start": [2, 10],
+	"grid": [
+		"################",
+		"#..............#",
+		"#..............#",
+		"##########~#####",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"################"
+	],
+	"soul_urns": [[10, 1]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [
+		{"pos": [10, 6], "direction": "up"}
+	],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[5, 5]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": [
+		{"pos": [4, 7], "direction": "right"}
+	]
+}

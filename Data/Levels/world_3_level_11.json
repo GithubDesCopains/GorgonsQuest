@@ -1,0 +1,45 @@
+{
+	"world": 3,
+	"level": 11,
+	"name": "Mirror Stair",
+	"source_note": "The turning stone sends the block north; the mirror at the top bends nothing, it only halts the block under the gap.",
+	"time_limit": 190,
+	"player_start": [2, 10],
+	"grid": [
+		"################",
+		"#..............#",
+		"#..............#",
+		"####~###########",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"################"
+	],
+	"soul_urns": [[4, 1]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [
+		{"pos": [10, 10], "quarter_turns": -1},
+		{"pos": [10, 6], "quarter_turns": -1}
+	],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 10]],
+	"bonus_items": [],
+	"mirrors": [
+		{"pos": [3, 6], "orientation": "backslash"}
+	],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

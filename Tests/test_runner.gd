@@ -23,6 +23,7 @@ func _init():
 	run_test("test_boss_body_parts_sit_on_the_body", test_boss_body_parts_sit_on_the_body)
 	run_test("test_editor_fill_and_rectangle_tools", test_editor_fill_and_rectangle_tools)
 	run_test("test_world_2_levels_are_valid_and_introduce_mechanisms", test_world_2_levels_are_valid_and_introduce_mechanisms)
+	run_test("test_world_3_levels_are_valid_and_use_springs_and_rotators", test_world_3_levels_are_valid_and_use_springs_and_rotators)
 	run_test("test_solver_finishes_every_world_1_level", test_solver_finishes_every_world_1_level)
 	run_test("test_solver_rejects_impossible_levels", test_solver_rejects_impossible_levels)
 	run_test("test_solver_understands_hammers_and_doors", test_solver_understands_hammers_and_doors)
@@ -554,6 +555,33 @@ func test_world_2_levels_are_valid_and_introduce_mechanisms() -> String:
 	var boss: LevelData = manager.get_level_data(2, Constants.BOSS_LEVEL)
 	manager.free()
 	return "" if boss.is_boss_level and boss.boss_type == "hydra" else "World 2 level 20 must be the Hydra arena"
+
+func test_world_3_levels_are_valid_and_use_springs_and_rotators() -> String:
+	"""World 3 sends blocks around with springs, turning stones, belts and vortexes; full solve: Tools/solve_world.ps1 -World 3."""
+	var loader = load("res://Scripts/level_json_loader.gd").new()
+	var checker = load("res://Scripts/level_checker.gd")
+	var first_seen := {"springs": 0, "rotators": 0, "conveyors": 0, "warps": 0, "one_way_gates": 0}
+	for level_number in range(1, 20):
+		var path := "res://Data/Levels/world_3_level_%d.json" % level_number
+		var loaded: Dictionary = loader.load_file(path)
+		if not loaded.get("ok", false):
+			return "World 3 level %d invalid: %s" % [level_number, str(loaded.get("error", ""))]
+		var data: LevelData = loaded["data"]
+		if data.world_idx != 3 or data.level_idx != level_number or data.is_boss_level or data.push_blocks.is_empty() and data.spawners.is_empty():
+			return "World 3 level %d has the wrong identity or nothing to move" % level_number
+		var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var warnings: Array = checker.check(doc)
+		if not warnings.is_empty():
+			return "World 3 level %d has warnings: %s" % [level_number, str(warnings)]
+		for key in first_seen:
+			if first_seen[key] == 0 and not doc.get(key, []).is_empty():
+				first_seen[key] = level_number
+	if first_seen != {"springs": 1, "rotators": 2, "conveyors": 3, "warps": 4, "one_way_gates": 5}:
+		return "World 3 must introduce spring, rotator, belt, vortex, gate in levels 1-5, got %s" % str(first_seen)
+	var manager = load("res://Scripts/level_manager.gd").new()
+	var boss: LevelData = manager.get_level_data(3, Constants.BOSS_LEVEL)
+	manager.free()
+	return "" if boss.is_boss_level and boss.boss_type == "chimera" else "World 3 level 20 must be the Chimera arena"
 
 func test_solver_rejects_impossible_levels() -> String:
 	var ocean := "~~~~~~~~~~~~~~~~"

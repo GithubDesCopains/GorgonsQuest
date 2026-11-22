@@ -1,0 +1,44 @@
+{
+	"world": 3,
+	"level": 6,
+	"name": "Bounce and Turn",
+	"source_note": "The spring throws the block north, the turning stone sends it east, and it drops into the gap in the east wall.",
+	"time_limit": 180,
+	"player_start": [2, 10],
+	"grid": [
+		"################",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........~...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"################"
+	],
+	"soul_urns": [[13, 8]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [
+		{"pos": [7, 10], "direction": "up"}
+	],
+	"rotators": [
+		{"pos": [7, 5], "quarter_turns": 1}
+	],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 10]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

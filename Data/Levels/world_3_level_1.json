@@ -1,0 +1,42 @@
+{
+	"world": 3,
+	"level": 1,
+	"name": "Cloud Steps",
+	"source_note": "A block pushed east is flung north by the spring and drops into the gap in the north wall: the only way across.",
+	"time_limit": 150,
+	"player_start": [1, 8],
+	"grid": [
+		"################",
+		"#..............#",
+		"#..............#",
+		"#########~######",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"################"
+	],
+	"soul_urns": [[9, 1]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [
+		{"pos": [9, 8], "direction": "up"}
+	],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 8]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

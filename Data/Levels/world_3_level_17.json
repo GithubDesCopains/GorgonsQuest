@@ -1,0 +1,47 @@
+{
+	"world": 3,
+	"level": 17,
+	"name": "Olympian Relay",
+	"source_note": "Two gaps, two blocks, two routes: the spring flings the first block up column 5; the second rides along row 12 to the turning stone and goes north up column 11. A birdie and a flame beast watch from the south.",
+	"time_limit": 240,
+	"player_start": [1, 11],
+	"grid": [
+		"################",
+		"#.......#......#",
+		"#.......#......#",
+		"#####~#####~####",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"################"
+	],
+	"soul_urns": [[5, 1], [11, 1]],
+	"enemies": [],
+	"spawners": [
+		{"type": "birdie", "pos": [7, 13], "pattern": ["right", "left"], "interval": 8.0},
+		{"type": "flame_beast", "pos": [10, 13], "pattern": ["right", "left"], "interval": 10.0}
+	],
+	"springs": [
+		{"pos": [5, 10], "direction": "up"}
+	],
+	"rotators": [
+		{"pos": [11, 12], "quarter_turns": -1}
+	],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 10], [3, 12]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

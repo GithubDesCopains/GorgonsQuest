@@ -1,0 +1,43 @@
+{
+	"world": 3,
+	"level": 4,
+	"name": "Thunder Gate",
+	"source_note": "A solid wall splits the hall. The vortex carries the hero and the block through it; the block slides on and drops into the river.",
+	"time_limit": 170,
+	"player_start": [2, 8],
+	"grid": [
+		"################",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"#......##...~..#",
+		"################"
+	],
+	"soul_urns": [[14, 8]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [
+		{"pos": [6, 8], "pair_id": "A"},
+		{"pos": [9, 8], "pair_id": "A"}
+	],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[4, 8]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

@@ -1,0 +1,42 @@
+{
+	"world": 3,
+	"level": 5,
+	"name": "Cloud Toll",
+	"source_note": "The gate in the wall only lets the hero through westward, so the way east is the gap at row 10: slide the block into it.",
+	"time_limit": 150,
+	"player_start": [2, 10],
+	"grid": [
+		"################",
+		"#......#.......#",
+		"#......#.......#",
+		"#..............#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......~.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"################"
+	],
+	"soul_urns": [[11, 8]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [
+		{"pos": [7, 3], "direction": "left"}
+	],
+	"conveyors": [],
+	"push_blocks": [[4, 10]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
+}

@@ -1,0 +1,48 @@
+{
+	"world": 3,
+	"level": 13,
+	"name": "Double Weight",
+	"source_note": "One door, two plates. Each spring flings a block up its own column onto its plate; both must be held at once.",
+	"time_limit": 200,
+	"player_start": [2, 10],
+	"grid": [
+		"################",
+		"################",
+		"################",
+		"################",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..............#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"################"
+	],
+	"soul_urns": [[12, 8]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [
+		{"pos": [5, 10], "direction": "up"},
+		{"pos": [8, 10], "direction": "up"}
+	],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 10], [7, 10]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [5, 4], "id": "A"},
+		{"pos": [8, 4], "id": "A"}
+	],
+	"doors": [
+		{"pos": [11, 8], "direction": "right", "id": "A"}
+	],
+	"hammers": []
+}

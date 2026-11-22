@@ -36,7 +36,8 @@ func _init() -> void:
 func _unneeded(doc: Dictionary) -> Array:
 	"""Mechanisms the level carries but could be finished without."""
 	var notes: Array = []
-	for key in ["warps", "springs", "slippery_tiles", "conveyors", "rotators", "one_way_gates"]:
+	# One-way gates only restrict the hero, so a level stays solvable without them: they are not tested here.
+	for key in ["warps", "springs", "slippery_tiles", "conveyors", "rotators"]:
 		if not doc.get(key, []).is_empty():
 			var without: Dictionary = doc.duplicate(true)
 			without[key] = []

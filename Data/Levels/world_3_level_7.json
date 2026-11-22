@@ -1,0 +1,46 @@
+{
+	"world": 3,
+	"level": 7,
+	"name": "Weight of the Wind",
+	"source_note": "The spring flings the block north up column 7, where it stops on the plate and holds the door in the east wall open.",
+	"time_limit": 170,
+	"player_start": [2, 10],
+	"grid": [
+		"################",
+		"################",
+		"################",
+		"################",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..............#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"#..........#...#",
+		"################"
+	],
+	"soul_urns": [[13, 8]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [
+		{"pos": [7, 10], "direction": "up"}
+	],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 10]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [7, 4], "id": "A"}
+	],
+	"doors": [
+		{"pos": [11, 8], "direction": "right", "id": "A"}
+	],
+	"hammers": []
+}

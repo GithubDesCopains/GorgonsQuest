@@ -1,0 +1,48 @@
+{
+	"world": 3,
+	"level": 16,
+	"name": "Storm Gate",
+	"source_note": "A spring flings the first block up onto the plate and opens the gate. Beyond it, the hammer throws the second block north into the river that guards the urn.",
+	"time_limit": 280,
+	"player_start": [1, 6],
+	"grid": [
+		"################",
+		"###########.####",
+		"########~~~~~~~#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#..............#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"################",
+		"################",
+		"################",
+		"################",
+		"################"
+	],
+	"soul_urns": [[11, 1]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [
+		{"pos": [4, 8], "direction": "up"}
+	],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[9, 5], [2, 8]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [4, 3], "id": "A"}
+	],
+	"doors": [
+		{"pos": [7, 6], "direction": "right", "id": "A"}
+	],
+	"hammers": [
+		{"pos": [12, 6], "direction": "up"}
+	]
+}

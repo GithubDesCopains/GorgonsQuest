@@ -1,0 +1,46 @@
+{
+	"world": 3,
+	"level": 9,
+	"name": "Turning Tide",
+	"source_note": "The plate is at the end of a corridor the hero cannot enter from below. Slide the block east: the turning stone bends it north up the corridor onto the plate, which opens the door to the urn.",
+	"time_limit": 170,
+	"player_start": [2, 8],
+	"grid": [
+		"################",
+		"################",
+		"#########.#....#",
+		"#########......#",
+		"#########.#....#",
+		"#########.######",
+		"#########.######",
+		"#...#####.######",
+		"#.........######",
+		"#...############",
+		"################",
+		"################",
+		"################",
+		"################",
+		"################"
+	],
+	"soul_urns": [[11, 3]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [],
+	"rotators": [
+		{"pos": [9, 8], "quarter_turns": -1}
+	],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[3, 8]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [9, 2], "id": "A"}
+	],
+	"doors": [
+		{"pos": [9, 3], "direction": "right", "id": "A"}
+	],
+	"hammers": []
+}

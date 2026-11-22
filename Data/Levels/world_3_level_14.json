@@ -1,0 +1,51 @@
+{
+	"world": 3,
+	"level": 14,
+	"name": "Eye of the Storm",
+	"source_note": "Two plates, one door. The turning stone bends a block's slide north onto the first plate; the second plate is in a sealed pit: turn the mirror and gaze at the noggle inside.",
+	"time_limit": 240,
+	"player_start": [2, 6],
+	"grid": [
+		"################",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#.......#......#",
+		"#..............#",
+		"#.......#......#",
+		"#.......#......#",
+		"#....####......#",
+		"####.####......#",
+		"####.####......#",
+		"#########......#",
+		"#########......#",
+		"################"
+	],
+	"soul_urns": [[12, 2], [12, 8], [11, 13]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [4, 11], "pattern": ["down", "up"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [
+		{"pos": [6, 4], "quarter_turns": -1}
+	],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[2, 4]],
+	"bonus_items": [],
+	"mirrors": [
+		{"pos": [4, 9], "orientation": "slash"}
+	],
+	"switches": [
+		{"pos": [6, 1], "id": "A"},
+		{"pos": [4, 10], "id": "A"}
+	],
+	"doors": [
+		{"pos": [7, 6], "direction": "right", "id": "A"}
+	],
+	"hammers": []
+}

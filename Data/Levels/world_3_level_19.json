@@ -1,0 +1,48 @@
+{
+	"world": 3,
+	"level": 19,
+	"name": "Summit of Olympus",
+	"source_note": "Last puzzle before the Chimera. The spring flings the first block onto the plate and opens the gate; beyond it, the second block rides the turning stone north and bridges the river to the urn.",
+	"time_limit": 280,
+	"player_start": [1, 6],
+	"grid": [
+		"################",
+		"#############.##",
+		"#############~##",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#..............#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"################",
+		"################",
+		"################",
+		"################",
+		"################"
+	],
+	"soul_urns": [[13, 1]],
+	"enemies": [],
+	"spawners": [],
+	"springs": [
+		{"pos": [4, 8], "direction": "up"}
+	],
+	"rotators": [
+		{"pos": [13, 8], "quarter_turns": -1}
+	],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [[2, 8], [9, 8]],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [
+		{"pos": [4, 3], "id": "A"}
+	],
+	"doors": [
+		{"pos": [7, 6], "direction": "right", "id": "A"}
+	],
+	"hammers": []
+}
