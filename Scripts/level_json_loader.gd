@@ -42,16 +42,21 @@ func validate_document(doc: Dictionary) -> String:
 		return "level must be a positive integer"
 	if typeof(doc["name"]) != TYPE_STRING:
 		return "name must be a string"
-	if typeof(doc["grid"]) != TYPE_ARRAY or doc["grid"].size() != Constants.GRID_ROWS:
-		return "grid must contain exactly %d rows" % Constants.GRID_ROWS
-	for y in range(Constants.GRID_ROWS):
+	var size_error := validate_size(doc)
+	if not size_error.is_empty():
+		return size_error
+	var cols := level_cols(doc)
+	var rows := level_rows(doc)
+	if typeof(doc["grid"]) != TYPE_ARRAY or doc["grid"].size() != rows:
+		return "grid must contain exactly %d rows" % rows
+	for y in range(rows):
 		var row = doc["grid"][y]
-		if typeof(row) != TYPE_STRING or row.length() != Constants.GRID_COLS:
-			return "grid row %d must be a %d-character string" % [y, Constants.GRID_COLS]
+		if typeof(row) != TYPE_STRING or row.length() != cols:
+			return "grid row %d must be a %d-character string" % [y, cols]
 		for x in range(row.length()):
 			if not TILE_CODES.has(row.substr(x, 1)):
 				return "Unknown tile code '%s' at (%d,%d)" % [row.substr(x, 1), x, y]
-	var position_error = validate_position(doc["player_start"], "player_start")
+	var position_error = validate_position(doc["player_start"], "player_start", doc)
 	if not position_error.is_empty():
 		return position_error
 	for key in ["soul_urns", "enemies", "spawners", "springs", "rotators", "warps", "slippery_tiles", "one_way_gates", "conveyors", "bonus_items", "push_blocks", "mirrors", "switches", "doors", "hammers"]:
@@ -64,6 +69,22 @@ func validate_document(doc: Dictionary) -> String:
 	if not mechanics_error.is_empty():
 		return mechanics_error
 	return validate_entity_positions(doc)
+
+func validate_size(doc: Dictionary) -> String:
+	"""'cols' and 'rows' are optional (default 16x15, the size of one screen). A bigger level scrolls."""
+	for key in ["cols", "rows"]:
+		if not doc.has(key):
+			continue
+		var limit: int = Constants.MAX_LEVEL_COLS if key == "cols" else Constants.MAX_LEVEL_ROWS
+		if not is_integer_number(doc[key]) or int(doc[key]) < 3 or int(doc[key]) > limit:
+			return "%s must be an integer between 3 and %d" % [key, limit]
+	return ""
+
+static func level_cols(doc: Dictionary) -> int:
+	return int(doc.get("cols", Constants.GRID_COLS))
+
+static func level_rows(doc: Dictionary) -> int:
+	return int(doc.get("rows", Constants.GRID_ROWS))
 
 func validate_value_types(doc: Dictionary) -> String:
 	"""Scalar fields must have the right type and range: a wrong type used to crash the loader at runtime."""
@@ -115,7 +136,7 @@ func validate_mechanics(doc: Dictionary) -> String:
 	for mirror in doc.get("mirrors", []):
 		if typeof(mirror) != TYPE_DICTIONARY:
 			return "mirrors entries must be objects"
-		var err = validate_position(mirror.get("pos"), "mirrors.pos")
+		var err = validate_position(mirror.get("pos"), "mirrors.pos", doc)
 		if not err.is_empty():
 			return err
 		if not MIRROR_ORIENTATIONS.has(str(mirror.get("orientation", ""))):
@@ -123,7 +144,7 @@ func validate_mechanics(doc: Dictionary) -> String:
 	for entry in doc.get("switches", []):
 		if typeof(entry) != TYPE_DICTIONARY:
 			return "switches entries must be objects"
-		var err = validate_position(entry.get("pos"), "switches.pos")
+		var err = validate_position(entry.get("pos"), "switches.pos", doc)
 		if not err.is_empty():
 			return err
 		if str(entry.get("id", "")).is_empty():
@@ -131,27 +152,27 @@ func validate_mechanics(doc: Dictionary) -> String:
 	for entry in doc.get("doors", []):
 		if typeof(entry) != TYPE_DICTIONARY:
 			return "doors entries must be objects"
-		var err = validate_position(entry.get("pos"), "doors.pos")
+		var err = validate_position(entry.get("pos"), "doors.pos", doc)
 		if not err.is_empty():
 			return err
 		if not DIRECTIONS.has(str(entry.get("direction", "")).to_lower()):
 			return "doors direction must be up, down, left, or right"
 		var other = vector_from_array(entry["pos"]) + DIRECTIONS[str(entry["direction"]).to_lower()]
-		if other.x < 0 or other.x >= Constants.GRID_COLS or other.y < 0 or other.y >= Constants.GRID_ROWS:
+		if other.x < 0 or other.x >= level_cols(doc) or other.y < 0 or other.y >= level_rows(doc):
 			return "a door must sit between two cells of the grid"
 		if str(entry.get("id", "")).is_empty():
 			return "door id cannot be empty"
 	for entry in doc.get("hammers", []):
 		if typeof(entry) != TYPE_DICTIONARY:
 			return "hammers entries must be objects"
-		var err = validate_position(entry.get("pos"), "hammers.pos")
+		var err = validate_position(entry.get("pos"), "hammers.pos", doc)
 		if not err.is_empty():
 			return err
 		if not DIRECTIONS.has(str(entry.get("direction", "")).to_lower()):
 			return "hammers direction must be up, down, left, or right"
 		# The head sweeps the 3x3 area around the pivot, so the pivot cannot sit on the outer ring of the grid.
 		var pivot = vector_from_array(entry["pos"])
-		if pivot.x < 1 or pivot.x > Constants.GRID_COLS - 2 or pivot.y < 1 or pivot.y > Constants.GRID_ROWS - 2:
+		if pivot.x < 1 or pivot.x > level_cols(doc) - 2 or pivot.y < 1 or pivot.y > level_rows(doc) - 2:
 			return "a hammer pivot must be at least one cell away from the grid border"
 	return ""
 
@@ -159,14 +180,14 @@ func validate_entity_positions(doc: Dictionary) -> String:
 	for key in ["soul_urns", "slippery_tiles", "push_blocks"]:
 		for entry in doc.get(key, []):
 			var pos = entry.get("pos") if typeof(entry) == TYPE_DICTIONARY else entry
-			var err = validate_position(pos, "%s entry" % key)
+			var err = validate_position(pos, "%s entry" % key, doc)
 			if not err.is_empty():
 				return err
 	for key in ["enemies", "spawners", "springs", "rotators", "warps", "one_way_gates", "conveyors", "bonus_items"]:
 		for entry in doc.get(key, []):
 			if typeof(entry) != TYPE_DICTIONARY:
 				return "%s entries must be objects" % key
-			var err = validate_position(entry.get("pos"), "%s.pos" % key)
+			var err = validate_position(entry.get("pos"), "%s.pos" % key, doc)
 			if not err.is_empty():
 				return err
 			if key in ["springs", "one_way_gates", "conveyors"] and not DIRECTIONS.has(str(entry.get("direction", "")).to_lower()):
@@ -190,13 +211,13 @@ func validate_entity_positions(doc: Dictionary) -> String:
 		if not is_integer_number(boss.get("health", 0)) or int(boss.get("health", 0)) <= 0:
 			return "boss.health must be a positive integer"
 		if boss.has("pos"):
-			var boss_pos_error = validate_position(boss["pos"], "boss.pos")
+			var boss_pos_error = validate_position(boss["pos"], "boss.pos", doc)
 			if not boss_pos_error.is_empty():
 				return boss_pos_error
 		if boss.has("arena_pos") or boss.has("arena_size"):
 			if not boss.has("arena_pos") or not boss.has("arena_size"):
 				return "boss arena_pos and arena_size must both be provided"
-			var arena_pos_error = validate_position(boss["arena_pos"], "boss.arena_pos")
+			var arena_pos_error = validate_position(boss["arena_pos"], "boss.arena_pos", doc)
 			if not arena_pos_error.is_empty():
 				return arena_pos_error
 			if typeof(boss["arena_size"]) != TYPE_ARRAY or boss["arena_size"].size() != 2:
@@ -204,26 +225,29 @@ func validate_entity_positions(doc: Dictionary) -> String:
 			var arena_size: Array = boss["arena_size"]
 			if not is_integer_number(arena_size[0]) or not is_integer_number(arena_size[1]) or arena_size[0] < 3 or arena_size[1] < 3:
 				return "boss.arena_size dimensions must be integers >= 3"
-			if boss["arena_pos"][0] + arena_size[0] > Constants.GRID_COLS or boss["arena_pos"][1] + arena_size[1] > Constants.GRID_ROWS:
+			if boss["arena_pos"][0] + arena_size[0] > level_cols(doc) or boss["arena_pos"][1] + arena_size[1] > level_rows(doc):
 				return "boss arena extends outside grid"
 	return ""
 
 func is_integer_number(value) -> bool:
 	return typeof(value) == TYPE_INT or (typeof(value) == TYPE_FLOAT and is_equal_approx(float(value), roundf(float(value))))
 
-func validate_position(value, label: String) -> String:
+func validate_position(value, label: String, doc: Dictionary = {}) -> String:
 	if typeof(value) != TYPE_ARRAY or value.size() != 2:
 		return "%s must be [x,y]" % label
 	if not is_integer_number(value[0]) or not is_integer_number(value[1]):
 		return "%s coordinates must be integers" % label
-	if value[0] < 0 or value[0] >= Constants.GRID_COLS or value[1] < 0 or value[1] >= Constants.GRID_ROWS:
+	if value[0] < 0 or value[0] >= level_cols(doc) or value[1] < 0 or value[1] >= level_rows(doc):
 		return "%s position is outside grid" % label
 	return ""
+
 func document_to_level(doc: Dictionary) -> LevelData:
 	var data = LevelData.new(int(doc["world"]), int(doc["level"]))
 	data.level_name = str(doc["name"])
 	data.player_start = vector_from_array(doc["player_start"])
 	data.time_limit = clampi(int(doc.get("time_limit", 90)), 0, MAX_TIME_LIMIT)
+	data.cols = level_cols(doc)
+	data.rows = level_rows(doc)
 	data.grid_layout = []
 	for row_text in doc["grid"]:
 		var row: Array = []

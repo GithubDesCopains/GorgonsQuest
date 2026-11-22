@@ -53,10 +53,22 @@ func _ready():
 	print("Create Pillar: Shift")
 	print("Push petrified enemies to create bridges!")
 
+func _process(_delta: float) -> void:
+	# The side margins frame a level that fits horizontally; when it only scrolls vertically they follow the camera.
+	var camera := get_node_or_null("Camera2D")
+	if is_instance_valid(border_art) and border_art.visible and camera is LevelCamera:
+		border_art.position.y = camera.global_position.y - Constants.VIEWPORT_HEIGHT * 0.5
+
 func build_level_from_data(level_data: LevelData):
 	"""Build the level from LevelData"""
 	# Clear existing visuals
 	clear_level_visuals()
+
+	# The grid takes the size of this level (16x15 unless the level file says otherwise).
+	game_manager.grid_manager.resize(level_data.cols, level_data.rows)
+	# Side margins only frame a level that fits the screen; a level that scrolls fills the whole view.
+	if is_instance_valid(border_art):
+		border_art.visible = level_data.cols * Constants.TILE_SIZE <= Constants.PLAYFIELD_WIDTH
 	
 	# Build grid from layout
 	for y in range(level_data.grid_layout.size()):
@@ -83,6 +95,9 @@ func build_level_from_data(level_data: LevelData):
 		player.scale = Vector2.ONE
 		player.rotation = 0.0
 		print("Player positioned at: ", level_data.player_start, " world: ", player.position)
+		var camera := get_node_or_null("Camera2D")
+		if camera is LevelCamera:
+			camera.configure(level_data.cols, level_data.rows, player)
 	
 	# Spawn soul urns
 	for urn_pos in level_data.soul_urns:

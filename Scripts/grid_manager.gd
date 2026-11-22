@@ -13,6 +13,16 @@ var one_way_directions: Dictionary = {} # Vector2i tile position -> permitted mo
 var conveyor_directions: Dictionary = {} # Vector2i tile position -> automatic movement direction
 var push_block_cells: Dictionary = {} # Vector2i cell currently occupied by a pushable block
 
+# Size of the level in cells. 16x15 fits the screen; a bigger level scrolls (see LevelCamera). Set by resize().
+var cols: int = Constants.GRID_COLS
+var rows: int = Constants.GRID_ROWS
+
+func resize(new_cols: int, new_rows: int) -> void:
+	"""Give the grid the size of the level about to be built, and empty it."""
+	cols = clampi(new_cols, 1, Constants.MAX_LEVEL_COLS)
+	rows = clampi(new_rows, 1, Constants.MAX_LEVEL_ROWS)
+	initialize_grid()
+
 var spawner_cells: Dictionary = {} # Vector2i cell holding an enemy spawner: solid like a wall
 
 func set_spawner(grid_pos: Vector2i) -> void:
@@ -149,7 +159,7 @@ func set_hammer(pivot: Vector2i, head_dir: Vector2i) -> bool:
 	if not [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT].has(head_dir):
 		return false
 	# The head sweeps the whole 3x3 area around the pivot, so the pivot cannot touch the border.
-	if pivot.x < 1 or pivot.x > Constants.GRID_COLS - 2 or pivot.y < 1 or pivot.y > Constants.GRID_ROWS - 2:
+	if pivot.x < 1 or pivot.x > cols - 2 or pivot.y < 1 or pivot.y > rows - 2:
 		return false
 	hammer_dirs[pivot] = head_dir
 	return true
@@ -333,9 +343,9 @@ func initialize_grid():
 	clear_mirrors()
 	clear_doors_and_switches()
 	clear_hammers()
-	for y in range(Constants.GRID_ROWS):
+	for y in range(rows):
 		var row = []
-		for x in range(Constants.GRID_COLS):
+		for x in range(cols):
 			row.append(Constants.TileType.EMPTY)
 		grid_data.append(row)
 
@@ -358,8 +368,8 @@ func grid_to_world(grid_pos: Vector2i) -> Vector2:
 
 ## Check if grid position is valid
 func is_valid_grid_pos(grid_pos: Vector2i) -> bool:
-	return grid_pos.x >= 0 and grid_pos.x < Constants.GRID_COLS and \
-		   grid_pos.y >= 0 and grid_pos.y < Constants.GRID_ROWS
+	return grid_pos.x >= 0 and grid_pos.x < cols and \
+		   grid_pos.y >= 0 and grid_pos.y < rows
 
 ## Check if grid position is walkable
 func is_walkable(grid_pos: Vector2i) -> bool:

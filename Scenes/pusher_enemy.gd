@@ -48,8 +48,8 @@ func find_nearest_bridge(grid: GridManager, from_pos: Vector2i) -> Vector2i:
 	if is_instance_valid(game_manager):
 		bridges = game_manager.get_bridge_positions()
 	else:
-		for y in range(Constants.GRID_ROWS):
-			for x in range(Constants.GRID_COLS):
+		for y in range(grid.rows):
+			for x in range(grid.cols):
 				var candidate = Vector2i(x, y)
 				if grid.get_tile(candidate) == Constants.TileType.ICE:
 					bridges.append(candidate)

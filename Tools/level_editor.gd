@@ -14,9 +14,9 @@ class GridView extends Control:
 	func _draw() -> void:
 		var grid: Array = document.get("grid", [])
 		var font := ThemeDB.fallback_font
-		for y in range(mini(grid.size(), Constants.GRID_ROWS)):
+		for y in range(mini(grid.size(), _rows())):
 			var row := str(grid[y])
-			for x in range(mini(row.length(), Constants.GRID_COLS)):
+			for x in range(mini(row.length(), _cols())):
 				var rect := Rect2(Vector2(x * tile_size, y * tile_size), Vector2.ONE * tile_size)
 				draw_rect(rect, _tile_color(row.substr(x, 1)))
 				draw_rect(rect, Color(0.12, 0.16, 0.2, 0.55), false, 1.0)
@@ -101,9 +101,20 @@ class GridView extends Control:
 
 	func _cell_at(local_position: Vector2) -> Vector2i:
 		var cell := Vector2i(floori(local_position.x / tile_size), floori(local_position.y / tile_size))
-		if cell.x < 0 or cell.x >= Constants.GRID_COLS or cell.y < 0 or cell.y >= Constants.GRID_ROWS:
+		if cell.x < 0 or cell.x >= _cols() or cell.y < 0 or cell.y >= _rows():
 			return Vector2i(-1, -1)
 		return cell
+
+	func _cols() -> int:
+		return int(document.get("cols", Constants.GRID_COLS))
+
+	func _rows() -> int:
+		return int(document.get("rows", Constants.GRID_ROWS))
+
+	func fit_to_document() -> void:
+		"""The view is exactly as big as the level, so a scroll container around it scrolls big levels."""
+		custom_minimum_size = Vector2(_cols(), _rows()) * tile_size
+		queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_RIGHT):
@@ -161,6 +172,8 @@ var name_edit: LineEdit
 var world_spin: SpinBox
 var level_spin: SpinBox
 var time_spin: SpinBox
+var cols_spin: SpinBox
+var rows_spin: SpinBox
 var pattern_edit: LineEdit
 var pair_edit: LineEdit
 var mirror_picker: OptionButton
@@ -291,7 +304,11 @@ func _build_interface() -> void:
 	grid_view.cell_selected.connect(_on_cell_selected)
 	grid_view.cell_erased.connect(_on_cell_erased)
 	grid_view.stroke_started.connect(_push_undo)
-	grid_column.add_child(grid_view)
+	var grid_scroll := ScrollContainer.new()   # a level bigger than 16x15 scrolls in both directions
+	grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid_scroll.add_child(grid_view)
+	grid_column.add_child(grid_scroll)
 	var legend := Label.new()
 	legend.text = "P départ · U urne · E ennemi · S générateur · R ressort · T rotateur · W téléporteur · I glissant · 1 porte · C tapis · K bloc poussable · G bonus glace · O boule P · M/ M\\ miroir · Z interrupteur (+ id) · trait coloré = porte · B boss"
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -312,6 +329,13 @@ func _build_interface() -> void:
 	world_spin = _add_spin(panel, "Monde", 1, 4, 1, 1)
 	level_spin = _add_spin(panel, "Niveau", 1, 99, 1, 1)
 	time_spin = _add_spin(panel, "Temps limite (s)", 1, 9999, 90, 1)
+	cols_spin = _add_spin(panel, "Largeur (cases)", 3, Constants.MAX_LEVEL_COLS, Constants.GRID_COLS, 1)
+	rows_spin = _add_spin(panel, "Hauteur (cases)", 3, Constants.MAX_LEVEL_ROWS, Constants.GRID_ROWS, 1)
+	_add_button_row(panel, "Appliquer la taille", _resize_level)
+	var size_hint := Label.new()
+	size_hint.text = "Plus grand que 16 × 15 : le niveau défile avec le héros. Réduire coupe le bord (annulable)."
+	size_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(size_hint)
 
 	_add_heading(panel, "Outil de placement")
 	tool_picker = OptionButton.new()
@@ -405,6 +429,11 @@ func _add_button(parent: HBoxContainer, text: String, callback: Callable) -> voi
 	button.pressed.connect(callback)
 	parent.add_child(button)
 
+func _add_button_row(parent: VBoxContainer, text: String, callback: Callable) -> void:
+	var row := HBoxContainer.new()
+	_add_button(row, text, callback)
+	parent.add_child(row)
+
 func _add_labeled(parent: VBoxContainer, title: String, control: Control) -> void:
 	var row := HBoxContainer.new()
 	var label := Label.new()
@@ -479,12 +508,65 @@ func _new_document() -> void:
 	dirty = false
 	_sync_controls()
 
+func _doc_cols() -> int:
+	return int(document.get("cols", Constants.GRID_COLS))
+
+func _doc_rows() -> int:
+	return int(document.get("rows", Constants.GRID_ROWS))
+
+func _in_grid(pos: Vector2i) -> bool:
+	return pos.x >= 0 and pos.y >= 0 and pos.x < _doc_cols() and pos.y < _doc_rows()
+
+func _resize_level() -> void:
+	"""Grow or shrink the level to the sizes in the side panel. Growing keeps the old cells where they are and adds open
+	ground on the right and at the bottom (wall it in or paint it with the rectangle tool). Shrinking cuts the right and
+	bottom edge and removes the entities that were there."""
+	_push_undo()
+	var new_cols := int(cols_spin.value)
+	var new_rows := int(rows_spin.value)
+	var old_cols := _doc_cols()
+	var old_rows := _doc_rows()
+	if new_cols == old_cols and new_rows == old_rows:
+		undo_stack.pop_back()
+		return
+	var grid: Array = []
+	for y in range(new_rows):
+		var source := str(document["grid"][y]) if y < old_rows else ""
+		var row := source.substr(0, new_cols)
+		while row.length() < new_cols:
+			row += "."
+		grid.append(row)
+	document["grid"] = grid
+	document["cols"] = new_cols
+	document["rows"] = new_rows
+	_drop_entities_outside()
+	dirty = true
+	_sync_controls()
+
+func _drop_entities_outside() -> void:
+	"""After shrinking: remove anything that now sits outside the level, so the document stays valid."""
+	for key in ["soul_urns", "enemies", "spawners", "springs", "rotators", "warps", "slippery_tiles", "one_way_gates", "conveyors", "push_blocks", "bonus_items", "mirrors", "switches", "doors", "hammers"]:
+		var kept: Array = []
+		for entry in document.get(key, []):
+			var value: Variant = entry.get("pos", []) if typeof(entry) == TYPE_DICTIONARY else entry
+			if typeof(value) == TYPE_ARRAY and value.size() == 2 and _in_grid(Vector2i(int(value[0]), int(value[1]))):
+				kept.append(entry)
+		document[key] = kept
+	var start: Array = document.get("player_start", [1, 1])
+	if not _in_grid(Vector2i(int(start[0]), int(start[1]))):
+		document["player_start"] = [1, 1]
+	var boss: Dictionary = document.get("boss", {})
+	if not boss.is_empty() and not _in_grid(Vector2i(int(boss.get("pos", [0, 0])[0]), int(boss.get("pos", [0, 0])[1]))):
+		document.erase("boss")
+
 func _sync_controls() -> void:
 	loading_document = true
 	name_edit.text = str(document.get("name", ""))
 	world_spin.value = int(document.get("world", 1))
 	level_spin.value = int(document.get("level", 1))
 	time_spin.value = int(document.get("time_limit", 90))
+	cols_spin.value = _doc_cols()
+	rows_spin.value = _doc_rows()
 	var boss: Dictionary = document.get("boss", {})
 	boss_enabled.button_pressed = not boss.is_empty()
 	_select_text(boss_type_picker, str(boss.get("type", "cyclops")))
@@ -497,7 +579,7 @@ func _sync_controls() -> void:
 	path_label.text = current_path if not current_path.is_empty() else "Nouveau niveau"
 	grid_view.document = document
 	grid_view.anchor = Vector2i(-1, -1)
-	grid_view.queue_redraw()
+	grid_view.fit_to_document()
 	loading_document = false
 
 func _on_metadata_changed(_value: Variant = null) -> void:
@@ -589,7 +671,7 @@ func _flood_fill(start: Vector2i, code: String) -> void:
 	var pending: Array[Vector2i] = [start]
 	while not pending.is_empty():
 		var cell: Vector2i = pending.pop_back()
-		if cell.x < 0 or cell.y < 0 or cell.x >= Constants.GRID_COLS or cell.y >= Constants.GRID_ROWS:
+		if not _in_grid(cell):
 			continue
 		if str(grid[cell.y]).substr(cell.x, 1) != target:
 			continue
@@ -641,14 +723,14 @@ func _place_door(pos: Vector2i) -> void:
 			for step in range(1, 5):
 				var candidate: String = order[(index + step) % 4]
 				var other: Vector2i = pos + offsets[candidate]
-				if other.x >= 0 and other.x < Constants.GRID_COLS and other.y >= 0 and other.y < Constants.GRID_ROWS:
+				if _in_grid(other):
 					entry["direction"] = candidate
 					entry["id"] = _link_id()
 					return
 			return
 	var direction := _selected_direction()
 	var neighbour: Vector2i = pos + offsets[direction]
-	if neighbour.x < 0 or neighbour.x >= Constants.GRID_COLS or neighbour.y < 0 or neighbour.y >= Constants.GRID_ROWS:
+	if not _in_grid(neighbour):
 		_show_notice("Une porte doit séparer deux cases de la grille : choisissez une autre direction.")
 		return
 	_add_entity("doors", {"pos": [pos.x, pos.y], "direction": direction, "id": _link_id()})
@@ -656,7 +738,7 @@ func _place_door(pos: Vector2i) -> void:
 func _place_hammer(pos: Vector2i) -> void:
 	"""The clicked cell is the pivot; the head points in the chosen direction. Click again to turn the head a quarter
 	turn clockwise. A pivot on the outer ring of the grid is refused: the head must be able to sweep a 3x3 area."""
-	if pos.x < 1 or pos.x > Constants.GRID_COLS - 2 or pos.y < 1 or pos.y > Constants.GRID_ROWS - 2:
+	if pos.x < 1 or pos.x > _doc_cols() - 2 or pos.y < 1 or pos.y > _doc_rows() - 2:
 		_show_notice("Le pivot d’un marteau doit être à une case au moins du bord de la grille.")
 		return
 	_place_or_rotate("hammers", pos)

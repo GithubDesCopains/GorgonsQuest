@@ -25,8 +25,9 @@ const SPECIAL_LABELS := {
 static func check(doc: Dictionary) -> Array[String]:
 	var warnings: Array[String] = []
 	var grid: Array = doc.get("grid", [])
-	if grid.size() != Constants.GRID_ROWS:
-		warnings.append("La grille doit contenir %d lignes." % Constants.GRID_ROWS)
+	var rows := int(doc.get("rows", Constants.GRID_ROWS))
+	if grid.size() != rows:
+		warnings.append("La grille doit contenir %d lignes." % rows)
 		return warnings
 
 	var occupied: Dictionary = {}

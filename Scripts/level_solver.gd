@@ -10,7 +10,7 @@ class_name LevelSolver
 ## reach when the hero's gaze (bent by mirrors) covers it. "solvable" means a solution was constructed, so the level can
 ## be finished if the enemies cooperate; "unsolved" means none was found within the limits, which is not a proof.
 
-const COLS := 16
+var COLS := Constants.GRID_COLS   # width of the level being solved: a cell is coded as y * COLS + x
 const DIRS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 const DIR_NAMES := ["R", "D", "L", "U"]
 const WALKING_ENEMIES := ["noggle", "wall_hugger", "jumper", "hades_shadow"]
@@ -76,7 +76,8 @@ func _v(code: int) -> Vector2i:
 func _build(data: LevelData) -> void:
 	level = data
 	gm = GridManager.new()
-	gm.initialize_grid()
+	gm.resize(data.cols, data.rows)
+	COLS = data.cols
 	# The real Player slide code asks the scene tree where statues are; here the search state answers instead.
 	var probe := GDScript.new()
 	probe.source_code = "extends Player\nvar statue_cells: Dictionary = {}\nvar dummy_statue: Enemy\nfunc get_statue_at(grid_pos: Vector2i) -> Enemy:\n\treturn dummy_statue if statue_cells.has(grid_pos) else null\n"

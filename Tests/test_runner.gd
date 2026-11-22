@@ -24,6 +24,9 @@ func _init():
 	run_test("test_editor_fill_and_rectangle_tools", test_editor_fill_and_rectangle_tools)
 	run_test("test_world_2_levels_are_valid_and_introduce_mechanisms", test_world_2_levels_are_valid_and_introduce_mechanisms)
 	run_test("test_world_3_levels_are_valid_and_use_springs_and_rotators", test_world_3_levels_are_valid_and_use_springs_and_rotators)
+	run_test("test_big_levels_load_and_grid_follows_level_size", test_big_levels_load_and_grid_follows_level_size)
+	run_test("test_level_camera_follows_and_stays_inside_the_level", test_level_camera_follows_and_stays_inside_the_level)
+	run_test("test_editor_resizes_level_and_keeps_it_valid", test_editor_resizes_level_and_keeps_it_valid)
 	run_test("test_solver_finishes_every_world_1_level", test_solver_finishes_every_world_1_level)
 	run_test("test_solver_rejects_impossible_levels", test_solver_rejects_impossible_levels)
 	run_test("test_solver_understands_hammers_and_doors", test_solver_understands_hammers_and_doors)
@@ -582,6 +585,150 @@ func test_world_3_levels_are_valid_and_use_springs_and_rotators() -> String:
 	var boss: LevelData = manager.get_level_data(3, Constants.BOSS_LEVEL)
 	manager.free()
 	return "" if boss.is_boss_level and boss.boss_type == "chimera" else "World 3 level 20 must be the Chimera arena"
+
+func _big_doc(cols: int, rows: int) -> Dictionary:
+	"""A walled level of any size: hero top-left, one urn bottom-right, one door, one hammer, a warp pair."""
+	var grid: Array = []
+	for y in range(rows):
+		var row := ""
+		for x in range(cols):
+			row += "#" if x == 0 or y == 0 or x == cols - 1 or y == rows - 1 else "."
+		grid.append(row)
+	return {"world": 4, "level": 1, "name": "big", "time_limit": 300, "cols": cols, "rows": rows, "player_start": [1, 1], "grid": grid,
+			"soul_urns": [[cols - 2, rows - 2]],
+			"warps": [{"pos": [2, 2], "pair_id": "A"}, {"pos": [cols - 3, rows - 3], "pair_id": "A"}],
+			"doors": [{"pos": [cols - 4, 1], "direction": "right", "id": "A"}], "switches": [{"pos": [3, 1], "id": "A"}],
+			"hammers": [{"pos": [cols - 5, rows - 5], "direction": "up"}]}
+
+func _wide_solver_doc() -> Dictionary:
+	"""24 wide: the urn sits behind a one-cell strait that only a push block can fill. Cell codes would collide if COLS stayed 16."""
+	var doc := _big_doc(24, 9)
+	for key in ["doors", "switches", "hammers", "warps"]:
+		doc.erase(key)
+	var rows: Array = doc["grid"]
+	for y in range(1, 8):
+		rows[y] = "#" + ".".repeat(10) + ("~" if y == 4 else "#") + ".".repeat(11) + "#"
+	doc["grid"] = rows
+	doc["player_start"] = [2, 4]
+	doc["push_blocks"] = [[4, 4]]
+	doc["soul_urns"] = [[20, 4]]
+	return doc
+
+func test_big_levels_load_and_grid_follows_level_size() -> String:
+	var loader = load("res://Scripts/level_json_loader.gd").new()
+	var parsed: Dictionary = loader.parse_text(JSON.stringify(_big_doc(64, 48)))
+	if not parsed.get("ok", false):
+		return "A 64x48 level must load: %s" % str(parsed.get("error", ""))
+	var data: LevelData = parsed["data"]
+	if data.cols != 64 or data.rows != 48 or data.grid_layout.size() != 48 or data.grid_layout[0].size() != 64:
+		return "Level size must be kept, got %dx%d" % [data.cols, data.rows]
+	var bad := _big_doc(64, 48)
+	bad["soul_urns"] = [[64, 3]]
+	if loader.parse_text(JSON.stringify(bad)).get("ok", false):
+		return "An urn at x=64 is outside a 64-wide level"
+	var wrong_rows := _big_doc(64, 48)
+	wrong_rows["grid"].pop_back()
+	if loader.parse_text(JSON.stringify(wrong_rows)).get("ok", false):
+		return "A grid with the wrong number of rows must be rejected"
+	for size in [[2, 15], [16, 2], [Constants.MAX_LEVEL_COLS + 1, 15], ["wide", 15]]:
+		var odd := _big_doc(16, 15)
+		odd["cols"] = size[0]
+		odd["rows"] = size[1]
+		if loader.parse_text(JSON.stringify(odd)).get("ok", false):
+			return "Size %s must be rejected" % str(size)
+	var small := _big_doc(16, 15)
+	small.erase("cols")
+	small.erase("rows")
+	var small_data: LevelData = loader.parse_text(JSON.stringify(small))["data"]
+	if small_data.cols != 16 or small_data.rows != 15:
+		return "A level without cols/rows must stay 16x15"
+	var gm := GridManager.new()
+	gm.resize(64, 48)
+	var ok := gm.is_valid_grid_pos(Vector2i(63, 47)) and not gm.is_valid_grid_pos(Vector2i(64, 47)) and not gm.is_valid_grid_pos(Vector2i(63, 48))
+	gm.set_tile(Vector2i(60, 40), Constants.TileType.GROUND)
+	ok = ok and gm.get_tile(Vector2i(60, 40)) == Constants.TileType.GROUND and gm.set_hammer(Vector2i(62, 46), Vector2i.UP) and not gm.set_hammer(Vector2i(63, 46), Vector2i.UP)
+	gm.resize(16, 15)
+	ok = ok and not gm.is_valid_grid_pos(Vector2i(20, 3)) and gm.get_tile(Vector2i(5, 5)) == Constants.TileType.EMPTY
+	gm.free()
+	if not ok:
+		return "GridManager must follow resize()"
+	var wide: Dictionary = LevelSolver.solve_document(_wide_solver_doc())
+	if wide.get("status", "") != "solvable":
+		return "The solver must handle a level wider than 16 cells, got %s" % str(wide)
+	return ""
+
+func test_level_camera_follows_and_stays_inside_the_level() -> String:
+	var hero := Node2D.new()
+	var camera := LevelCamera.new()
+	var half := Vector2(Constants.VIEWPORT_WIDTH, Constants.VIEWPORT_HEIGHT) * 0.5
+	var origin := Vector2(Constants.PLAYFIELD_OFFSET_X, Constants.PLAYFIELD_OFFSET_Y)
+	var failure := ""
+	# A level that fits the screen keeps the fixed centred view (the old behaviour).
+	camera.configure(Constants.GRID_COLS, Constants.GRID_ROWS, hero)
+	if camera.scrolls() or camera.wanted_position() != half:
+		failure = "A 16x15 level must keep the fixed centred view"
+	# 64x48 scrolls both ways and follows a hero in the middle.
+	var level_size := Vector2(64, 48) * Constants.TILE_SIZE
+	camera.configure(64, 48, hero)
+	hero.global_position = origin + level_size * 0.5
+	if failure.is_empty() and (not camera.scrolls_x or not camera.scrolls_y or camera.wanted_position() != hero.global_position):
+		failure = "A 64x48 level must scroll both ways and centre on a hero in the middle"
+	# At the corners the view stops at the edge of the level and never shows beyond it.
+	hero.global_position = origin + Vector2(10, 10)
+	if failure.is_empty() and camera.wanted_position() != origin + half:
+		failure = "Top-left corner: the view must stop at the level edge, got %s" % str(camera.wanted_position())
+	hero.global_position = origin + level_size - Vector2(10, 10)
+	if failure.is_empty() and camera.wanted_position() != origin + level_size - half:
+		failure = "Bottom-right corner: the view must stop at the level edge, got %s" % str(camera.wanted_position())
+	# One screen tall but wide: scrolls only horizontally, vertical centre unchanged.
+	camera.configure(48, Constants.GRID_ROWS, hero)
+	hero.global_position = origin + Vector2(1500, 900)
+	if failure.is_empty() and (camera.scrolls_y or not camera.scrolls_x or not is_equal_approx(camera.wanted_position().y, half.y)):
+		failure = "A level one screen tall must scroll only horizontally"
+	hero.free()
+	camera.free()
+	return failure
+
+func test_editor_resizes_level_and_keeps_it_valid() -> String:
+	var editor = load("res://Tools/level_editor.gd").new()
+	editor._build_interface()
+	editor.document = _editor_test_document()
+	editor.document["soul_urns"] = [[5, 5], [14, 13]]
+	editor.document["player_start"] = [2, 2]
+	var loader = load("res://Scripts/level_json_loader.gd").new()
+	var failure := ""
+	# Grow to 40x30: old cells stay, the new area is ground, entities are kept, the document validates.
+	editor.cols_spin.value = 40
+	editor.rows_spin.value = 30
+	editor._resize_level()
+	var grid: Array = editor.document["grid"]
+	if grid.size() != 30 or str(grid[0]).length() != 40 or str(grid[0]).substr(0, 16) != "#".repeat(16) or str(grid[20]).substr(20, 1) != ".":
+		failure = "Growing must keep the old cells and add ground"
+	elif editor.document["soul_urns"].size() != 2 or editor.document.get("cols", 0) != 40 or editor.document.get("rows", 0) != 30:
+		failure = "Growing must keep the entities and record the size"
+	elif not loader.validate_document(editor.document).is_empty():
+		failure = "A resized level must still validate: %s" % loader.validate_document(editor.document)
+	# Shrink to 10x10: whatever sat outside is dropped, so the document is valid again.
+	if failure.is_empty():
+		editor.cols_spin.value = 10
+		editor.rows_spin.value = 10
+		editor._resize_level()
+		if editor.document["soul_urns"] != [[5, 5]] or not loader.validate_document(editor.document).is_empty():
+			failure = "Shrinking must drop urns outside the level, got %s" % str(editor.document["soul_urns"])
+	# One undo restores the 40x30 level.
+	if failure.is_empty():
+		editor._undo()
+		if editor.document.get("cols", 0) != 40 or editor.document["soul_urns"].size() != 2:
+			failure = "Undo must restore the size and the entities"
+	# The fill tool reaches the far corner of a big level.
+	if failure.is_empty():
+		editor._on_tool_selected(20)
+		editor.terrain_picker.selected = editor.TILE_CODES.keys().find("~")
+		editor._on_cell_selected(Vector2i(30, 20))
+		if str(editor.document["grid"][29]).substr(39, 1) != "~":
+			failure = "Fill must reach the far corner of a big level"
+	editor.queue_free()
+	return failure
 
 func test_solver_rejects_impossible_levels() -> String:
 	var ocean := "~~~~~~~~~~~~~~~~"

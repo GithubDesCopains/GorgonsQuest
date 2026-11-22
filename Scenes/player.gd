@@ -418,7 +418,7 @@ func calculate_slide_path_on_ground(start_pos: Vector2i, direction: Vector2i) ->
 		grid_manager.hammer_swing_cells = swings_before
 		last_slide_strikes.clear()
 	var guard := 0
-	while grid_manager.get_tile(final_pos) == Constants.TileType.HOLE and final_pos != start_pos and guard < Constants.GRID_COLS + Constants.GRID_ROWS:
+	while grid_manager.get_tile(final_pos) == Constants.TileType.HOLE and final_pos != start_pos and guard < grid_manager.cols + grid_manager.rows:
 		final_pos -= last_slide_direction
 		guard += 1
 	return final_pos

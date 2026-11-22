@@ -31,10 +31,21 @@ func _process(delta: float) -> void:
 		_phase += delta
 		queue_redraw()
 
+func _visible_cells() -> Rect2i:
+	"""Cells on screen (plus one around). A big level has thousands of cells; only the visible ones are drawn."""
+	var view := get_viewport()
+	if view == null or not is_inside_tree():
+		return Rect2i(0, 0, 100000, 100000)
+	var world: Rect2 = view.get_canvas_transform().affine_inverse() * view.get_visible_rect()
+	var first := Vector2i(floori((world.position.x - OFFSET_X) / TILE) - 1, floori(world.position.y / TILE) - 1)
+	var last := Vector2i(floori((world.end.x - OFFSET_X) / TILE) + 1, floori(world.end.y / TILE) + 1)
+	return Rect2i(first, last - first + Vector2i.ONE)
+
 func _draw() -> void:
-	for y in range(_layout.size()):
+	var shown := _visible_cells()
+	for y in range(maxi(shown.position.y, 0), mini(_layout.size(), shown.end.y)):
 		var row: Array = _layout[y]
-		for x in range(row.size()):
+		for x in range(maxi(shown.position.x, 0), mini(row.size(), shown.end.x)):
 			var tile_type: int = row[x]
 			var origin := Vector2(OFFSET_X + x * TILE + 1.0, y * TILE + 1.0)
 			match tile_type:

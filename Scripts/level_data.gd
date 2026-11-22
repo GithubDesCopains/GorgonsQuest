@@ -6,7 +6,9 @@ class_name LevelData
 var world_idx: int
 var level_idx: int
 var level_name: String
-var grid_layout: Array  # 16x15 grid of tile types
+var grid_layout: Array  # grid of tile types: `rows` rows of `cols` cells (16x15 unless the level says otherwise)
+var cols: int = Constants.GRID_COLS  # level width in cells; wider than the screen scrolls
+var rows: int = Constants.GRID_ROWS  # level height in cells
 var player_start: Vector2i
 var soul_urns: Array  # Array of Vector2i
 var enemies: Array  # Array of Dictionary [{type, pos, pattern}]

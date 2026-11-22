@@ -16,6 +16,9 @@ const VIEWPORT_HEIGHT = 1080
 const GRID_COLS = 16
 const GRID_ROWS = 15
 const TILE_SIZE = 72  # 72x72 pixels per tile
+# Levels may be bigger than the screen (then the camera follows the hero). These are the hard limits of a level file.
+const MAX_LEVEL_COLS = 200
+const MAX_LEVEL_ROWS = 200
 
 # Playfield dimensions
 const PLAYFIELD_WIDTH = GRID_COLS * TILE_SIZE  # 1152px

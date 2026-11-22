@@ -338,8 +338,8 @@ func get_bridge_positions() -> Array[Vector2i]:
 	var positions: Array[Vector2i] = []
 	if not is_instance_valid(grid_manager):
 		return positions
-	for y in range(Constants.GRID_ROWS):
-		for x in range(Constants.GRID_COLS):
+	for y in range(grid_manager.rows):
+		for x in range(grid_manager.cols):
 			var pos = Vector2i(x, y)
 			if grid_manager.get_tile(pos) == Constants.TileType.ICE:
 				positions.append(pos)
