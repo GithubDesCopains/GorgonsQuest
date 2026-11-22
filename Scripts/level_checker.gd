@@ -76,6 +76,8 @@ static func check(doc: Dictionary) -> Array[String]:
 			_occupy(occupied, special_pos, String(SPECIAL_LABELS[key]).to_lower())
 
 	_check_hammers(doc, grid, occupied, warnings)
+	for cell in unreachable_urns(doc):
+		warnings.append("L'urne %s est enfermée par des murs : aucun chemin, même en comblant l'eau." % _label(cell))
 
 	for cell in occupied:
 		if occupied[cell].size() > 1:
@@ -138,6 +140,53 @@ static func _check_hammers(doc: Dictionary, grid: Array, occupied: Dictionary, w
 		for other in range(index + 1, pivots.size()):
 			if absi(pivots[index].x - pivots[other].x) <= 2 and absi(pivots[index].y - pivots[other].y) <= 2:
 				warnings.append("Les marteaux %s et %s se chevauchent." % [_label(pivots[index]), _label(pivots[other])])
+
+static func unreachable_urns(doc: Dictionary) -> Array[Vector2i]:
+	"""Urns the hero could never reach even in the best case: walls and holes block, but water can be bridged, pillars can
+	be shot and doors can be opened. A necessary condition only (it does not prove the puzzle is solvable), but cheap for
+	any level size, which the solver is not."""
+	var grid: Array = doc.get("grid", [])
+	var cols := int(doc.get("cols", Constants.GRID_COLS))
+	var rows := grid.size()
+	var seen: Dictionary = {}
+	var start := _to_pos(doc.get("player_start", []))
+	var queue: Array[Vector2i] = []
+	# A vortex carries the hero to its twin, wherever that is.
+	var twins: Dictionary = {}
+	var by_pair: Dictionary = {}
+	for warp in doc.get("warps", []):
+		var warp_pos := _to_pos(warp)
+		var pair := str(warp.get("pair_id", ""))
+		by_pair[pair] = by_pair.get(pair, []) + [warp_pos]
+	for pair in by_pair:
+		if by_pair[pair].size() == 2:
+			twins[by_pair[pair][0]] = by_pair[pair][1]
+			twins[by_pair[pair][1]] = by_pair[pair][0]
+	if not _is_solid(grid, start):
+		seen[start] = true
+		queue.append(start)
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_back()
+		var neighbours: Array[Vector2i] = []
+		for step in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+			neighbours.append(cell + step)
+		if twins.has(cell):
+			neighbours.append(twins[cell])
+		for next in neighbours:
+			if next.x < 0 or next.y < 0 or next.x >= cols or next.y >= rows or seen.has(next) or _is_solid(grid, next):
+				continue
+			seen[next] = true
+			queue.append(next)
+	var lost: Array[Vector2i] = []
+	for urn in doc.get("soul_urns", []):
+		var pos := _to_pos(urn)
+		if not _is_blocking(grid, pos) and not seen.has(pos):
+			lost.append(pos)
+	return lost
+
+static func _is_solid(grid: Array, pos: Vector2i) -> bool:
+	var tile := _tile_at(grid, pos)
+	return tile.is_empty() or tile == "#" or tile == "o"
 
 static func _to_pos(value: Variant) -> Vector2i:
 	if typeof(value) == TYPE_DICTIONARY:

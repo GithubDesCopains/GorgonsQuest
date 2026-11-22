@@ -24,7 +24,8 @@ PLATES = {"1": "A", "2": "B", "3": "C"}
 
 
 def build(world, number, name, note, time_limit, rows, doors=(), hammers=(), warps=(), springs=(), rotators=(), gates=()):
-    assert len(rows) == 15, f"level {number}: {len(rows)} rows"
+    cols = len(rows[0])
+    assert 3 <= len(rows) <= 200 and 3 <= cols <= 200, f"level {number}: {len(rows)} rows x {cols} columns"
     doc = {"world": world, "level": number, "name": name, "source_note": note, "time_limit": time_limit,
            "player_start": None, "grid": [], "soul_urns": [], "enemies": [], "spawners": [],
            "springs": [{"pos": list(p), "direction": d} for p, d in springs], "rotators": [{"pos": list(p), "quarter_turns": q} for p, q in rotators],
@@ -34,7 +35,7 @@ def build(world, number, name, note, time_limit, rows, doors=(), hammers=(), war
            "doors": [{"pos": list(p), "direction": d, "id": i} for p, d, i in doors],
            "hammers": [{"pos": list(p), "direction": d} for p, d in hammers]}
     for y, row in enumerate(rows):
-        assert len(row) == 16, f"level {number} row {y} has {len(row)} columns: {row!r}"
+        assert len(row) == cols, f"level {number} row {y} has {len(row)} columns, expected {cols}: {row!r}"
         grid_row = ""
         for x, ch in enumerate(row):
             pos = [x, y]
@@ -64,6 +65,9 @@ def build(world, number, name, note, time_limit, rows, doors=(), hammers=(), war
             grid_row += ch if ch in TERRAIN else "."
         doc["grid"].append(grid_row)
     assert doc["player_start"], f"level {number} has no hero start"
+    if (cols, len(rows)) != (16, 15):   # a level the size of one screen keeps the old format (no cols/rows)
+        head = ("world", "level", "name", "source_note", "time_limit")
+        doc = {**{k: doc[k] for k in head}, "cols": cols, "rows": len(rows), **{k: v for k, v in doc.items() if k not in head}}
     return doc
 
 
