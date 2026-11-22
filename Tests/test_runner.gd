@@ -24,6 +24,7 @@ func _init():
 	run_test("test_editor_fill_and_rectangle_tools", test_editor_fill_and_rectangle_tools)
 	run_test("test_world_2_levels_are_valid_and_introduce_mechanisms", test_world_2_levels_are_valid_and_introduce_mechanisms)
 	run_test("test_world_3_levels_are_valid_and_use_springs_and_rotators", test_world_3_levels_are_valid_and_use_springs_and_rotators)
+	run_test("test_enemies_on_water_resist_the_gaze_and_sinking_statues_are_not_pushable", test_enemies_on_water_resist_the_gaze_and_sinking_statues_are_not_pushable)
 	run_test("test_world_4_mazes_are_valid_and_scroll", test_world_4_mazes_are_valid_and_scroll)
 	run_test("test_big_levels_load_and_grid_follows_level_size", test_big_levels_load_and_grid_follows_level_size)
 	run_test("test_level_camera_follows_and_stays_inside_the_level", test_level_camera_follows_and_stays_inside_the_level)
@@ -586,6 +587,55 @@ func test_world_3_levels_are_valid_and_use_springs_and_rotators() -> String:
 	var boss: LevelData = manager.get_level_data(3, Constants.BOSS_LEVEL)
 	manager.free()
 	return "" if boss.is_boss_level and boss.boss_type == "chimera" else "World 3 level 20 must be the Chimera arena"
+
+func test_enemies_on_water_resist_the_gaze_and_sinking_statues_are_not_pushable() -> String:
+	"""Reported bugs: a swimmer petrified on water could be pushed over water with no bridge, and a statue pushed into
+	water could be pushed again while it sank, making a second bridge. Full scenes: Tests/bug_regression_integration_runner.gd."""
+	var gm := GridManager.new()
+	gm.initialize_grid()
+	_fill_test_row(gm, 5, Constants.TileType.GROUND)
+	gm.set_tile(Vector2i(8, 5), Constants.TileType.WATER)
+	var result := ""
+	var swimmer := Enemy.new()
+	swimmer.grid_manager = gm
+	swimmer.current_grid_pos = Vector2i(8, 5)
+	if swimmer.is_petrifiable():
+		result = "An enemy standing on water must not be petrifiable"
+	swimmer.petrify()
+	if result.is_empty() and swimmer.petrified:
+		result = "petrify() on water must do nothing"
+	swimmer.current_grid_pos = Vector2i(4, 5)
+	if result.is_empty() and not swimmer.is_petrifiable():
+		result = "The same enemy on dry ground must be petrifiable (Hydra minions)"
+	# A statue that is sliding or sinking is not pushed a second time.
+	var player = load("res://Scenes/player.gd").new()
+	player.grid_manager = gm
+	player.current_grid_pos = Vector2i(3, 5)
+	var statue := Enemy.new()
+	statue.grid_manager = gm
+	statue.current_grid_pos = Vector2i(4, 5)
+	statue.petrified = true
+	statue.is_sliding = true
+	if result.is_empty() and player.try_push_statue(statue, Vector2i.RIGHT):
+		result = "A statue that is still sliding must not be pushed again"
+	statue.is_sliding = false
+	statue.is_squashed = true
+	if result.is_empty() and player.try_push_statue(statue, Vector2i.RIGHT):
+		result = "A statue that is already gone (sunk, squashed) must not be pushed"
+	# Becoming a bridge removes the statue from the enemy list at once.
+	var manager = Node.new()
+	manager.set_script(load("res://Scripts/game_manager.gd"))
+	var sinking := Enemy.new()
+	sinking.grid_manager = gm
+	sinking.game_manager = manager
+	sinking.petrified = true
+	manager.enemies.append(sinking)
+	sinking._leave_the_game_as_bridge()
+	if result.is_empty() and (manager.enemies.has(sinking) or sinking.petrified or not sinking.is_squashed):
+		result = "A statue that became a bridge must leave game_manager.enemies and stop being a statue"
+	for node in [sinking, manager, statue, player, swimmer, gm]:
+		node.free()
+	return result
 
 func test_world_4_mazes_are_valid_and_scroll() -> String:
 	"""World 4 is 19 big mazes. They are proved by Tools/solve_world.ps1 -World 4; here: load, size, checker, every urn reachable."""

@@ -70,6 +70,7 @@ var save_manager: Node
 var pillars: Array = []
 var soul_urns: Array = []
 var enemies: Array = []
+var game_over_screen_node: Node = null   # the game over screen while it is up
 var spawners: Array = []
 var push_blocks: Array = []
 var bonus_items: Array = []
@@ -939,16 +940,29 @@ func show_game_over_screen():
 	"""Show game over screen"""
 	if not is_inside_tree() or get_parent() == null:
 		return
+	if is_instance_valid(game_over_screen_node):
+		return   # one screen at a time, however many deaths reach this point
 	var game_over_screen = game_over_screen_scene.instantiate()
+	game_over_screen_node = game_over_screen
 	get_parent().add_child(game_over_screen)
 	game_over_screen.show_game_over()
 	game_over_screen.retry_pressed.connect(_on_game_over_retry)
 
 func _on_game_over_retry():
-	"""Called when player clicks retry after game over"""
+	"""Retry after a game over: the screen goes away, lives are full again and the level starts fresh with a living hero.
+	It used to reload the level but leave the screen up, the hero marked dead (so no timer, no hits) and drawn as stone."""
 	print("Restarting level...")
+	if is_instance_valid(game_over_screen_node):
+		game_over_screen_node.queue_free()
+	game_over_screen_node = null
 	current_lives = max_lives
+	is_player_dead = false
 	lives_changed.emit(current_lives)
+	var hud = get_tree().get_first_node_in_group("hud") if is_inside_tree() else null
+	if hud and hud.has_method("update_lives"):
+		hud.update_lives(current_lives)
+	if is_instance_valid(player):
+		player.respawn()   # standing, opaque, drawn alive: main_scene only resets the position
 	level_manager.restart_level()
 
 func _on_level_loaded(level_data: LevelData):

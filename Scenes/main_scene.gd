@@ -94,6 +94,10 @@ func build_level_from_data(level_data: LevelData):
 		player.modulate = Color.WHITE
 		player.scale = Vector2.ONE
 		player.rotation = 0.0
+		player.shot_in_flight = false
+		player.forced_move_direction = Vector2i.ZERO
+		if is_instance_valid(player.hero_visual) and player.hero_visual.has_method("set_dead"):
+			player.hero_visual.set_dead(false)   # a hero who died is drawn as stone until told otherwise
 		print("Player positioned at: ", level_data.player_start, " world: ", player.position)
 		var camera := get_node_or_null("Camera2D")
 		if camera is LevelCamera:

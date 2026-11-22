@@ -353,6 +353,16 @@ Progression voulue : le **monde 1** reste facile et enseigne les bases (regard, 
 
 ---
 
+## 🐞 Correctifs signalés en jeu
+
+- [x] **Double pont** : une statue poussée dans l'eau restait dans le groupe `enemies` et dans `GameManager.enemies` pendant les 0,35 s de son animation de chute. Avec une touche maintenue, le héros la repoussait une seconde fois, ce qui faisait un deuxième pont une case plus loin. `Enemy._leave_the_game_as_bridge()` la retire des deux listes dès que le pont existe; `Player.try_push_statue` refuse une statue qui glisse encore ou qui a disparu.
+- [x] **Ennemis dans l'eau** : on pouvait pétrifier un zapper (ou un oiseau au-dessus de l'eau), puis le pousser et marcher sur l'eau sans pont. `Enemy.is_petrifiable()` est faux sur une case d'eau; le regard n'a aucun effet et l'ennemi clignote. Hors de l'eau, un zapper se pétrifie toujours (sbires de l'Hydre, qui apparaissent sur le sol de l'arène).
+- [x] **Retry après Game Over** : le bouton rechargeait le niveau mais laissait l'écran affiché, le héros restait « mort » pour le jeu (`is_player_dead`, donc chrono arrêté et aucun ennemi ne pouvait le toucher) et dessiné en pierre. `_on_game_over_retry` ferme l'écran, remet les vies et le HUD, appelle `Player.respawn()`; `main_scene` remet aussi le dessin du héros et ses états. `show_game_over_screen` n'ouvre plus qu'un écran à la fois.
+- Tests : `test_enemies_on_water_resist_the_gaze_and_sinking_statues_are_not_pushable` et `Tests/bug_regression_integration_runner.gd` (les trois scénarios dans la vraie scène, sans fenêtre). Les scénarios échouaient avant les correctifs (11 problèmes relevés), ils passent après. Validation : 91/91 tests, tous les runners d'intégration OK.
+- Limites : jamais vu à l'écran; la cause exacte du double pont est celle que le test reproduit (touche maintenue), pas forcément la seule; le Game Over ne propose toujours que « Retry » (pas de retour à la carte).
+
+---
+
 ## 🛡️ Durcissement & refactorisation
 
 - [x] **Données non fiables** : `LevelJsonLoader.validate_value_types()` rejette les types erronés (intervalle, motif, durée, identifiants, boss) et borne durée (3600 s), intervalle de génération (0,5 s min), vie du boss (99), nom (100 car.) et taille de fichier (256 Ko). `SaveManager` ramène les valeurs non numériques aux défauts et plafonne les scores. Test : `test_untrusted_level_and_save_data_never_crash`.

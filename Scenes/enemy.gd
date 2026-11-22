@@ -125,8 +125,21 @@ func create_petrification_overlay() -> void:
 	petrification_visual.z_index = 3
 	add_child(petrification_visual)
 
+func show_immune_flash() -> void:
+	"""Brief bright flash: the gaze had no effect (flame beast, or an enemy standing on water)."""
+	var flash_target: CanvasItem = creature_art if is_instance_valid(creature_art) else visual
+	if not is_instance_valid(flash_target) or not is_inside_tree():
+		return
+	var tween := create_tween()
+	tween.tween_property(flash_target, "modulate", Color(1.7, 1.7, 1.7, 1.0), 0.07)
+	tween.tween_property(flash_target, "modulate", Color.WHITE, 0.12)
+
 func is_petrifiable() -> bool:
-	return not (has_method("is_immune_to_petrification") and bool(call("is_immune_to_petrification")))
+	if has_method("is_immune_to_petrification") and bool(call("is_immune_to_petrification")):
+		return false
+	# Whatever stands on water cannot be turned to stone: a statue there would be pushed over the water with no bridge
+	# under it (swimmers live in the water; a bird flying over it has no ground to fall on either).
+	return not (is_instance_valid(grid_manager) and grid_manager.get_tile(current_grid_pos) == Constants.TileType.WATER)
 
 func initialize(grid_pos: Vector2i, pattern: Array = []):
 	current_grid_pos = grid_pos
@@ -286,7 +299,12 @@ func _hero_cells() -> Array[Vector2i]:
 	return cells
 
 func petrify():
-	if not is_petrifiable() or petrified or is_squashed:
+	if petrified or is_squashed:
+		return
+	if not is_petrifiable():
+		# On water (or immune): the gaze does nothing, which the flash tells the player.
+		if has_method("show_immune_flash"):
+			call("show_immune_flash")
 		return
 	
 	petrified = true
@@ -578,6 +596,7 @@ func slide_on_ground_into_water(water_pos: Vector2i, direction: Vector2i, waypoi
 	_spawn_game_vfx("splash")
 	grid_manager.set_tile(water_pos, Constants.TileType.ICE)
 	update_water_tile_visual(water_pos)
+	_leave_the_game_as_bridge()
 	
 	_play_sound("play_bridge")
 	
@@ -611,6 +630,7 @@ func push_into_water(water_pos: Vector2i):
 	# Change water tile to ice (walkable bridge)
 	grid_manager.set_tile(water_pos, Constants.TileType.ICE)
 	update_water_tile_visual(water_pos)
+	_leave_the_game_as_bridge()
 	
 	# Animate entering and sinking, then DISAPPEAR
 	var tween = create_tween()
@@ -627,6 +647,19 @@ func push_into_water(water_pos: Vector2i):
 	# Remove the enemy completely
 	queue_free()
 
+
+func _leave_the_game_as_bridge() -> void:
+	"""The statue has become a bridge: it is no longer an enemy or a statue, only a fading picture. Until now it stayed
+	in the "enemies" group and in game_manager.enemies for the 0.35 s of its sinking animation, so a held key pushed it
+	a second time and made a second bridge one cell further."""
+	petrified = false
+	is_sliding = false
+	is_squashed = true   # nothing treats it as a live or stone enemy any more (squash, shatter, push, petrify checks)
+	remove_from_group("enemies")
+	if is_instance_valid(game_manager):
+		var idx: int = game_manager.enemies.find(self)
+		if idx != -1:
+			game_manager.enemies.remove_at(idx)
 
 func slide_into_water(final_pos: Vector2i, direction: Vector2i):
 	"""OLD FUNCTION - Kept for compatibility but not used anymore"""

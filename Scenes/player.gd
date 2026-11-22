@@ -294,6 +294,9 @@ func get_statue_at(grid_pos: Vector2i) -> Enemy:
 
 func try_push_statue(statue: Enemy, push_direction: Vector2i) -> bool:
 	"""Try to push a statue in the given direction"""
+	# A statue that is still sliding (or already sinking) cannot be pushed again: it would slide or sink twice.
+	if statue.is_sliding or statue.is_squashed:
+		return false
 	var statue_next_pos = statue.current_grid_pos + push_direction
 	if not grid_manager.can_enter_one_way(statue_next_pos, push_direction):
 		return false
