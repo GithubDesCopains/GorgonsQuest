@@ -24,6 +24,7 @@ func _init():
 	run_test("test_editor_fill_and_rectangle_tools", test_editor_fill_and_rectangle_tools)
 	run_test("test_world_2_levels_are_valid_and_introduce_mechanisms", test_world_2_levels_are_valid_and_introduce_mechanisms)
 	run_test("test_world_3_levels_are_valid_and_use_springs_and_rotators", test_world_3_levels_are_valid_and_use_springs_and_rotators)
+	run_test("test_music_is_soft_greek_and_loops_without_a_click", test_music_is_soft_greek_and_loops_without_a_click)
 	run_test("test_enemies_on_water_resist_the_gaze_and_sinking_statues_are_not_pushable", test_enemies_on_water_resist_the_gaze_and_sinking_statues_are_not_pushable)
 	run_test("test_world_4_mazes_are_valid_and_scroll", test_world_4_mazes_are_valid_and_scroll)
 	run_test("test_big_levels_load_and_grid_follows_level_size", test_big_levels_load_and_grid_follows_level_size)
@@ -210,20 +211,107 @@ func test_task_9_1_world_music_generation() -> String:
 		if stream == null or stream.data.is_empty():
 			sm.free()
 			return "World %d theme should produce non-empty WAV data" % world
-		if stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or stream.mix_rate != 22050:
+		if stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or stream.mix_rate != AncientMusic.RATE:
 			sm.free()
-			return "World %d theme should be looping 22.05 kHz audio" % world
+			return "World %d theme should be looping %d Hz audio" % [world, AncientMusic.RATE]
 		streams.append(stream)
 	for i in range(streams.size()):
 		for j in range(i + 1, streams.size()):
 			if streams[i].data == streams[j].data:
 				sm.free()
 				return "Each world must have a distinct original musical theme"
-	if SoundManager.MUSIC_WORLD_PROFILES.size() != 4 or SoundManager.MUSIC_MELODIES.size() != 4:
+	if AncientMusic.WORLD_PROFILES.size() != 4 or AncientMusic.WORLD_MELODIES.size() != 4:
 		sm.free()
 		return "Music profiles and original motifs must cover four worlds"
 	sm.free()
 	return ""
+
+func _music_stats(stream: AudioStreamWAV) -> Dictionary:
+	# PackedByteArray.decode_s16 is very slow in a loop (about a minute for one theme); this reads the bytes once.
+	var bytes := stream.data
+	var count := bytes.size() / 2
+	var peak := 0.0
+	var sum_sq := 0.0
+	var max_jump := 0.0
+	var previous := 0.0
+	var first := 0.0
+	var last := 0.0
+	for i in range(count):
+		var low := int(bytes[i * 2])
+		var high := int(bytes[i * 2 + 1])
+		var value := float((high << 8 | low) - 65536 if high > 127 else (high << 8 | low)) / 32768.0
+		if i == 0:
+			first = value
+		else:
+			max_jump = maxf(max_jump, absf(value - previous))
+		peak = maxf(peak, absf(value))
+		sum_sq += value * value
+		previous = value
+		last = value
+	return {"peak": peak, "rms": sqrt(sum_sq / float(count)), "max_jump": max_jump, "seam": absf(first - last), "seconds": float(count) / stream.mix_rate}
+
+func test_music_is_soft_greek_and_loops_without_a_click() -> String:
+	"""The music must stay gentle: quiet, no harsh jumps, seamless loops, long enough not to nag, in the right Greek mode."""
+	var sm = SoundManager.new()
+	var themes: Array = []
+	for world in range(1, 5):
+		themes.append(["world %d" % world, sm.generate_world_music(world)])
+	themes.append(["boss", sm.generate_sfx("boss_theme")])
+	var result := ""
+	var seen: Array = []
+	# The jingles (victory, final victory, game over) play once, are gentle too and end in silence.
+	for jingle in ["level_fanfare", "final_fanfare", "game_over"]:
+		var played: AudioStreamWAV = sm.generate_sfx(jingle)
+		var jingle_stats := _music_stats(played)
+		if played.loop_mode == AudioStreamWAV.LOOP_FORWARD:
+			result = "%s must play once, not loop" % jingle
+		elif jingle_stats["peak"] > 0.35 or jingle_stats["max_jump"] > 0.35:
+			result = "%s is too loud or harsh (peak %.2f, jump %.2f)" % [jingle, jingle_stats["peak"], jingle_stats["max_jump"]]
+		elif jingle_stats["seam"] > 0.01:
+			result = "%s does not end in silence (last sample %.3f): it would click" % [jingle, jingle_stats["seam"]]
+		if not result.is_empty():
+			sm.free()
+			return result
+	for entry in themes:
+		var stream: AudioStreamWAV = entry[1]
+		var stats := _music_stats(stream)
+		if stream.format != AudioStreamWAV.FORMAT_16_BITS or stream.loop_mode != AudioStreamWAV.LOOP_FORWARD:
+			result = "%s must be a looping 16-bit loop" % entry[0]
+		elif stats["peak"] > 0.35:
+			result = "%s is too loud: peak %.2f (the old themes peaked at 1.0, the limit is 0.35)" % [entry[0], stats["peak"]]
+		elif stats["rms"] > 0.18 or stats["rms"] < 0.02:
+			result = "%s has a bad average level %.3f (soft but audible: 0.02 to 0.18)" % [entry[0], stats["rms"]]
+		elif stats["max_jump"] > 0.35:
+			result = "%s has a harsh jump between two samples (%.2f): a square-wave or click" % [entry[0], stats["max_jump"]]
+		elif stats["seam"] > 0.05:
+			result = "%s clicks where it loops (seam %.3f)" % [entry[0], stats["seam"]]
+		elif stats["seconds"] < 18.0:
+			result = "%s is only %.1f s long: it would repeat too fast" % [entry[0], stats["seconds"]]
+		for other in seen:
+			if other == stream.data:
+				result = "%s duplicates another theme" % entry[0]
+		seen.append(stream.data)
+		if not result.is_empty():
+			break
+	if result.is_empty():
+		# The tunes only use notes of their own mode, so they cannot sound out of tune.
+		for world in range(1, 5):
+			var profile: Dictionary = AncientMusic.WORLD_PROFILES[world]
+			var allowed: Array = AncientMusic.MODES[profile["mode"]]
+			for bar in AncientMusic.WORLD_MELODIES[world]:
+				var beats := 0
+				for note in bar:
+					beats += int(note[2])
+					var freq := AncientMusic.degree_freq(profile, int(note[1]))
+					var semitones := 12.0 * log(freq / float(profile["root"])) / log(2.0)
+					if not allowed.has(int(roundf(semitones)) % 12) or absf(semitones - roundf(semitones)) > 0.001:
+						result = "World %d plays a note outside its %s mode" % [world, profile["mode"]]
+				if beats != AncientMusic.BEATS_PER_BAR:
+					result = "World %d has a bar of %d beats, expected %d" % [world, beats, AncientMusic.BEATS_PER_BAR]
+	if result.is_empty() and (AncientMusic.WORLD_PROFILES[1]["mode"] == AncientMusic.WORLD_PROFILES[2]["mode"]):
+		result = "Worlds 1 and 2 should not share a mode"
+	sm.free()
+	return result
 
 func test_task_9_2_9_3_event_music_and_sfx() -> String:
 	var sm = SoundManager.new()
@@ -253,11 +341,11 @@ func test_task_9_2_9_3_event_music_and_sfx() -> String:
 	if sm.generate_sfx("unknown") != null:
 		sm.free()
 		return "Unknown sound names must return null"
-	# Boss music is a no-op while music is globally disabled, and never leaves a stale flag.
+	# Without a player node (a bare SoundManager in a test) the boss music must do nothing and leave no stale flag.
 	sm.play_boss_music()
-	if sm.boss_music_active and not SoundManager.MUSIC_ENABLED:
+	if sm.boss_music_active:
 		sm.free()
-		return "Boss music must not activate while MUSIC_ENABLED is false"
+		return "Boss music must not activate without a music player"
 	sm.free()
 	return ""
 

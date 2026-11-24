@@ -7,3 +7,6 @@ Assets/Pix/
 
 # Python bytecode from Tools/*.py
 __pycache__/
+
+# WAV files written by Tools/export_music.gd for listening (rebuilt on demand)
+Tools/music_preview/

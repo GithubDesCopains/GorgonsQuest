@@ -324,6 +324,16 @@ Progression voulue : le **monde 1** reste facile et enseigne les bases (regard, 
   - Validation : 73/73 tests; démarrage du jeu et de l'éditeur sans erreur de script.
   - Note : sons de synthèse, pas des enregistrements.
 
+- [x] **TASK-9.4 : Musique douce de la Grèce antique (remplace les boucles 8 bits)**
+  - Les anciennes boucles (carré/triangle 8 bits, crête à 0 dB) étaient jugées trop fortes et agressives : la musique était coupée. `Scripts/ancient_music.gd` (`AncientMusic`) synthétise de nouveaux thèmes : une **lyre** (corde pincée, partiels qui s'éteignent à des vitesses différentes) joue un arpège lent, une **flûte de type aulos** (sinus soufflé, attaque lente, léger vibrato) chante la mélodie, un **bourdon** très discret (tonique et quinte) tient l'ensemble, un écho léger donne la salle.
+  - **Un mode grec par monde** : 1 îles (dorien, 72 BPM), 2 Hadès (phrygien, grave, 56 BPM), 3 Olympe (lydien, clair, 76 BPM), 4 labyrinthe (mixolydien, 64 BPM). Boss : phrygien avec un tambourin sur cadre très doux (84 BPM), au lieu du riff de scie et de la caisse claire. Les mélodies n'utilisent que des notes de leur mode.
+  - Les fanfares de niveau, de victoire finale et le jingle de Game Over sont refaits avec les mêmes instruments (ils étaient en ondes carrées).
+  - **Niveau sonore mesuré** (`Tools/export_music.gd`) : crête -10,5 dB et niveau moyen vers -21 dB (avant : crête 0 dB, moyen -1 dB), plus aucun saut brusque entre échantillons, boucles sans clic (écart de raccord < 0,01), thèmes de 23 à 34 s (avant 4 à 6 s, qui répétaient trop vite).
+  - `MUSIC_ENABLED := true` : la musique est réactivée; le curseur Musique des Options règle toujours le volume. Anciens générateurs et constantes supprimés.
+  - `Tools/export_music.gd` écrit des WAV dans `Tools/music_preview/` (ignoré par git) pour les écouter, et affiche les mesures.
+  - Tests : `test_music_is_soft_greek_and_loops_without_a_click` (niveau, sauts, raccord, durée, notes du mode, mesures de 4 temps, fanfares qui finissent en silence), `Tests/music_integration_runner.gd` (la musique démarre dans le jeu, ne redémarre pas entre deux niveaux d'un monde, change de monde, laisse la place au thème de boss et le rend). Validation : 92/92 tests.
+  - **Limites : je n'ai rien écouté.** Les mesures disent « doux et sans clic », pas « beau ». La synthèse reste simple (pas de vrais instruments); le rendu de chaque thème prend 1 à 2 s au premier lancement du monde (mis en cache ensuite), ce qui peut faire une courte pause au chargement.
+
 ---
 
 ## 🪞 PHASE 10 : Puzzles à Lumière & Mécanismes (ajout hors plan initial)
