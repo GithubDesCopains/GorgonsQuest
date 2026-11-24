@@ -428,6 +428,9 @@ func _on_boss_defeated():
 	boss = null
 	_play_sound("end_boss_music", [current_world])
 	print("Boss defeated! Arena exit unlocked.")
+	# A boss level has no urns, so the last urn can never end it: the boss falling is the victory (it used to do nothing
+	# but open the exit, and the level never finished). The bonus, the save and the world unlock all happen in level_complete().
+	level_complete()
 
 func activate_warp(source_pos: Vector2i) -> Vector2i:
 	if not is_instance_valid(grid_manager):
@@ -856,15 +859,26 @@ func _is_custom_level() -> bool:
 func _on_victory_continue():
 	"""Return to overworld after a level victory; selection reflects persisted unlock."""
 	print("Returning to overworld after victory...")
-	if _is_custom_level():
-		var custom_session = get_node_or_null("/root/GameSession")
-		get_tree().change_scene_to_file(custom_session.scene_after_level() if custom_session else "res://Scenes/overworld_map.tscn")
-		return
+	get_tree().change_scene_to_file(next_scene_after_victory())
+
+func next_scene_after_victory() -> String:
+	"""Where Continue goes, and what the session selects there. After a normal level: the map, on the next level. After a
+	boss (the last level of a world): the map on level 1 of the NEXT world, since the map only shows one world at a time and
+	would otherwise stay on the world just won. After the last boss the campaign is won: back to the title screen."""
 	var session = get_node_or_null("/root/GameSession")
+	if _is_custom_level():
+		return session.scene_after_level() if session else "res://Scenes/overworld_map.tscn"
 	if session:
 		session.selected_world = current_world
 		session.selected_level = min(current_level + 1, level_manager.levels_per_world)
-	get_tree().change_scene_to_file("res://Scenes/overworld_map.tscn")
+		if current_level >= level_manager.levels_per_world:
+			if current_world >= level_manager.max_world:
+				session.selected_world = 1
+				session.selected_level = 1
+				return "res://Scenes/title_screen.tscn"
+			session.selected_world = current_world + 1
+			session.selected_level = 1
+	return "res://Scenes/overworld_map.tscn"
 
 
 func player_hit_by_enemy():
