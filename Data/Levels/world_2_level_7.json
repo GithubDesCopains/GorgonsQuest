@@ -2,41 +2,47 @@
 	"world": 2,
 	"level": 7,
 	"name": "Hall of Mirrors",
-	"source_note": "The only gap in the north wall is at column 5. Push the block east: it stops against the mirror, right under that column. Then push it north.",
+	"source_note": "The urns are behind a door held open by a plate in a sealed pit where a noggle sleeps. The mirror faces the wrong way: stand east of it, face it and press E to turn it, then gaze west: the beam bends down into the pit and the statue holds the plate.",
 	"time_limit": 180,
-	"player_start": [2, 8],
+	"player_start": [11, 7],
 	"grid": [
 		"################",
-		"#####.##########",
-		"#~~~~~~~~~~~~~~#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
 		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
+		"#......#.......#",
+		"#......#.......#",
+		"#......#.......#",
+		"########.#######",
+		"########.#######",
+		"################",
+		"################",
 		"################"
 	],
-	"soul_urns": [[5, 1], [12, 11]],
+	"soul_urns": [[2, 3], [5, 5], [5, 7]],
 	"enemies": [],
-	"spawners": [],
+	"spawners": [
+		{"type": "noggle", "pos": [8, 11], "pattern": ["down", "up"], "interval": 5.2}
+	],
 	"springs": [],
 	"rotators": [],
 	"warps": [],
 	"slippery_tiles": [],
 	"one_way_gates": [],
 	"conveyors": [],
-	"push_blocks": [[3, 5]],
+	"push_blocks": [],
 	"bonus_items": [],
 	"mirrors": [
-		{"pos": [6, 5], "orientation": "backslash"}
+		{"pos": [8, 9], "orientation": "backslash"}
 	],
-	"switches": [],
-	"doors": [],
+	"switches": [
+		{"pos": [8, 10], "id": "A"}
+	],
+	"doors": [
+		{"pos": [7, 6], "direction": "left", "id": "A"}
+	],
 	"hammers": []
 }

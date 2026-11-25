@@ -2,7 +2,7 @@
 	"world": 2,
 	"level": 8,
 	"name": "Twin Gaps",
-	"source_note": "Two gaps, two blocks. Each mirror halts a block under the gap it must fill; a block that misses its column is wasted.",
+	"source_note": "Two gaps, two blocks. Each mirror halts a block under the gap it must fill. Turn the mirror to redirect the beam if you need to reach the second noggle.",
 	"time_limit": 230,
 	"player_start": [2, 7],
 	"grid": [

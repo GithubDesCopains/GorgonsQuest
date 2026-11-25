@@ -129,6 +129,28 @@ func play_2_12_keys() -> void:
 	await create_timer(1.2).timeout
 	say("after the shot: " + enemies_text() + "   door A is " + door_state("A"))
 
+func play_2_7() -> void:
+	"""World 2 level 7, the first mirror: face it, E, gaze, the statue holds the plate and the door opens."""
+	say("hero at %s, mirror %s, noggle: %s" % [cell(player.current_grid_pos), gm.grid_manager.get_mirror(Vector2i(8, 9)), enemies_text()])
+	await walk("DD")                       # (11,7) -> (11,9)
+	await walk("LL")                       # (9,9), next to the mirror at (8,9)
+	face(Vector2i.LEFT)
+	say("hint on screen: %s" % str(get_root().get_node("Main/HUD/Hints") != null if get_root().has_node("Main/HUD/Hints") else "no hint box"))
+	await tap("rotate_mirror")
+	say("mirror now: %s" % gm.grid_manager.get_mirror(Vector2i(8, 9)))
+	# From (9,9) the gaze goes west into the mirror at (8,9); the beam must bend toward the pit at (8,10).
+	await tap("petrify_shot")
+	await create_timer(1.3).timeout
+	say("after the shot: " + enemies_text() + "   door A is " + door_state("A"))
+	await walk("UUULLLL")                  # up to row 6, then west through the door at x=7|6
+	say("hero at %s" % cell(player.current_grid_pos))
+	await walk("DD")                       # urn (5,7)
+	await walk("UUU")                      # back to row 5: urn (5,5)
+	await walk("LLL")                      # (2,5)
+	await walk("UU")                       # urn (2,3)
+	await create_timer(0.5).timeout
+	say("souls %d/%d, level complete: %s" % [gm.souls_collected, gm.souls_required, str(gm.level_completion_started)])
+
 func play_2_12_wrong_first() -> void:
 	"""The usual first attempt: the hero shoots at once, WITHOUT turning the mirror (it starts facing the wrong way)."""
 	await walk("DDDR")

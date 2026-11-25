@@ -134,29 +134,32 @@ level(6, "Hephaestus' Anvil",
           "################",
       ], hammers=[((6, 6), "up")])
 
-# --- 7-9: mirrors as stoppers. A mirror is solid like a wall, so a sliding block halts against it. ---
+# --- 7-9: mirrors ---------------------------------------------------------------------------------
+# Level 7 teaches rotating a mirror (press E when facing it). The hero must turn it, stand west, and gaze east:
+# the beam bends down, petrifies the noggle, and the statue holds the plate that opens the door.
+# The game explains this with an on-screen hint; that hint appears because this is the first level with a mirror.
 level(7, "Hall of Mirrors",
-      "The only gap in the north wall is at column 5. Push the block east: it stops against the mirror, right under that column. Then push it north.",
+      "The urns are behind a door held open by a plate in a sealed pit where a noggle sleeps. The mirror faces the wrong way: stand east of it, face it and press E to turn it, then gaze west: the beam bends down into the pit and the statue holds the plate.",
       180, [
           "################",
-          "#####u##########",
-          "#~~~~~~~~~~~~~~#",
+          "#......#.......#",
+          "#......#.......#",
+          "#.u....#.......#",
+          "#......#.......#",
+          "#....u.#.......#",
           "#..............#",
-          "#..............#",
-          "#..k..\\........#",
-          "#..............#",
-          "#..............#",
-          "#.S............#",
-          "#..............#",
-          "#..............#",
-          "#...........u..#",
-          "#..............#",
-          "#..............#",
+          "#....u.#...S...#",
+          "#......#.......#",
+          "#......#\\......#",
+          "########1#######",
+          "########N#######",
           "################",
-      ])
-
+          "################",
+          "################",
+      ], doors=[((7, 6), "left", "A")])
+# Level 8: a mirror also stops a sliding block. Two gaps need two blocks; the mirror halts each one under its gap.
 level(8, "Twin Gaps",
-      "Two gaps, two blocks. Each mirror halts a block under the gap it must fill; a block that misses its column is wasted.",
+      "Two gaps, two blocks. Each mirror halts a block under the gap it must fill. Turn the mirror to redirect the beam if you need to reach the second noggle.",
       230, [
           "################",
           "###u######u#####",
@@ -175,8 +178,9 @@ level(8, "Twin Gaps",
           "################",
       ])
 
+# Level 9: three mirrors, three gaps, three blocks. No beam needed: pure mirror-as-stopper.
 level(9, "Echo Chamber",
-      "Three gaps, three blocks. The mirrors halt two blocks under their gaps; the wall halts the third.",
+      "Three mirrors, three gaps, three blocks. Each block stops against the mirror directly under its gap. Plan each push: a block past its mirror is wasted.",
       240, [
           "################",
           "###u###u###u####",

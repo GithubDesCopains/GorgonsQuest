@@ -2,7 +2,7 @@
 	"world": 2,
 	"level": 9,
 	"name": "Echo Chamber",
-	"source_note": "Three gaps, three blocks. The mirrors halt two blocks under their gaps; the wall halts the third.",
+	"source_note": "Three mirrors, three gaps, three blocks. Each block stops against the mirror directly under its gap. Plan each push: a block past its mirror is wasted.",
 	"time_limit": 240,
 	"player_start": [7, 7],
 	"grid": [
