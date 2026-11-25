@@ -998,6 +998,8 @@ func _on_level_loaded(level_data: LevelData):
 	var hud = get_tree().get_first_node_in_group("hud")
 	if hud and hud.has_method("update_level"):
 		hud.update_level(current_world, current_level)
+	if hud and hud.has_method("show_hints"):
+		hud.show_hints(LevelHints.for_level(level_data))
 	
 	# Start level timer
 	time_limit = level_data.time_limit if level_data.time_limit > 0 else 90

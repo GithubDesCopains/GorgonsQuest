@@ -9,6 +9,8 @@ extends CanvasLayer
 @onready var time_label: Label
 
 var game_manager: Node
+var hint_box: VBoxContainer
+const HINT_SECONDS := 14.0
 
 func _ready():
 	# Add to group for easy finding
@@ -157,6 +159,32 @@ func update_souls(collected: int, total: int):
 func update_level(world: int, level: int):
 	if level_label:
 		level_label.text = "World " + str(world) + " - Level " + str(level)
+
+func show_hints(lines: Array) -> void:
+	"""Controls this level needs, at the bottom of the screen for a while (a new level replaces the previous ones)."""
+	if is_instance_valid(hint_box):
+		hint_box.queue_free()
+		hint_box = null
+	if lines.is_empty():
+		return
+	hint_box = VBoxContainer.new()
+	hint_box.name = "Hints"
+	hint_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hint_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hint_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hint_box.offset_bottom = -14
+	hint_box.alignment = BoxContainer.ALIGNMENT_END
+	hint_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for line in lines:
+		var label := create_label(str(line), 20)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+		hint_box.add_child(label)
+	add_child(hint_box)
+	var tween := hint_box.create_tween()
+	tween.tween_interval(HINT_SECONDS)
+	tween.tween_property(hint_box, "modulate:a", 0.0, 1.5)
+	tween.tween_callback(hint_box.queue_free)
 
 func update_score(new_score: int):
 	if score_label:
