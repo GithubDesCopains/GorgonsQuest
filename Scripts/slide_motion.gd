@@ -13,6 +13,11 @@ static func through(node: Node2D, grid: GridManager, start: Vector2i, waypoints:
 	for waypoint in waypoints:
 		var cell: Vector2i = waypoint["cell"]
 		tween.tween_property(node, "position", grid.grid_to_world(cell), maxf(MIN_SEGMENT, SECONDS_PER_TILE * Vector2(from).distance_to(Vector2(cell))))
+		if waypoint.has("jump_to"):
+			# A warp: the block vanishes into the entry cell and reappears at the exit, it does not glide between them.
+			var exit_cell: Vector2i = waypoint["jump_to"]
+			tween.tween_callback(func(): node.position = grid.grid_to_world(exit_cell))
+			cell = exit_cell
 		var on_arrive = waypoint.get("on_arrive", null)
 		if on_arrive is Callable and (on_arrive as Callable).is_valid():
 			tween.tween_callback(on_arrive)

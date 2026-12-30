@@ -41,7 +41,7 @@
 		{"type": "noggle", "pos": [1, 3], "pattern": ["right", "left"], "interval": 5.2},
 		{"type": "noggle", "pos": [9, 3], "pattern": ["right", "left"], "interval": 5.2},
 		{"type": "noggle", "pos": [7, 5], "pattern": ["right", "left"], "interval": 5.2},
-		{"type": "birdie", "pos": [27, 5], "pattern": ["right", "left"], "interval": 8.0},
+		{"type": "noggle", "pos": [27, 5], "pattern": ["right", "left"], "interval": 8.0},
 		{"type": "jumper", "pos": [23, 23], "pattern": ["right", "left"], "interval": 8.0}
 	],
 	"springs": [],

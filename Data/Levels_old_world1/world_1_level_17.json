@@ -1,0 +1,39 @@
+{
+	"world": 1,
+	"level": 17,
+	"name": "Garden Q - Marble Shore",
+	"source_note": "Easy recap of polished marble: the hero slides along the lane from one end to the other. Bridge the strait to the north island.",
+	"time_limit": 120,
+	"player_start": [3, 8],
+	"grid": [
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~......~~~~",
+		"~~~~~~......~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~~........~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~"
+	],
+	"soul_urns": [[7, 2], [10, 3], [12, 8]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [4, 6], "pattern": ["right", "left"], "interval": 5.2},
+		{"type": "noggle", "pos": [11, 6], "pattern": ["left", "right"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [[4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [11, 8]],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [],
+	"bonus_items": [{"kind": "ambrosia", "pos": [8, 5]}, {"kind": "gorgon_orb", "pos": [3, 5]}]
+}

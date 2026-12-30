@@ -342,7 +342,7 @@ level(16, "River of Fire",
       ])
 
 level(17, "Cerberus' Kennel",
-      "Two gaps, two blocks. The hammer sends the first north up its column; the second is halted by the mirror under the second gap. A birdie and a flame beast patrol the hall.",
+      "Two gaps, two blocks. The hammer sends the first north up its column; the second is halted by the mirror under the second gap. A pusher and a flame beast patrol the hall.",
       260, [
           "################",
           "###u####u#######",

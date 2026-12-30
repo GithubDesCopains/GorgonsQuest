@@ -54,9 +54,10 @@ signal enemy_squashed(enemy)
 signal enemy_shattered(enemy)
 
 func _ready():
-	await get_tree().process_frame
-	await get_tree().process_frame
-	await get_tree().process_frame
+	for i in range(3):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return   # the scene was left (back to the map) while waiting
 	
 	# Get grid manager AND game manager safely
 	var main_node = SceneLookup.main_scene(self)
@@ -134,6 +135,10 @@ func show_immune_flash() -> void:
 	tween.tween_property(flash_target, "modulate", Color(1.7, 1.7, 1.7, 1.0), 0.07)
 	tween.tween_property(flash_target, "modulate", Color.WHITE, 0.12)
 
+func is_pushable_statue() -> bool:
+	"""False for a species whose statue is a fixed block (the hero cannot push it). Overridden by the pusher."""
+	return true
+
 func is_petrifiable() -> bool:
 	if has_method("is_immune_to_petrification") and bool(call("is_immune_to_petrification")):
 		return false
@@ -147,9 +152,13 @@ func initialize(grid_pos: Vector2i, pattern: Array = []):
 	
 	# Wait a bit more for grid_manager to be available
 	for i in range(5):
+		if not is_inside_tree():
+			return   # the scene was left (back to the map) while waiting
 		await get_tree().process_frame
 		if grid_manager:
 			break
+	if not is_inside_tree():
+		return
 	
 	if grid_manager:
 		position = grid_manager.grid_to_world(grid_pos)

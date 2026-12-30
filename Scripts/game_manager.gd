@@ -35,8 +35,6 @@ var jumper_enemy_scene = preload("res://Scenes/jumper_enemy.tscn")
 var pusher_enemy_scene = preload("res://Scenes/pusher_enemy.tscn")
 var hades_shadow_scene = preload("res://Scenes/hades_shadow.tscn")
 var flame_beast_scene = preload("res://Scenes/flame_beast.tscn")
-var birdie_scene = preload("res://Scenes/birdie.tscn")
-var zapper_scene = preload("res://Scenes/zapper.tscn")
 var enemy_spawner_scene = preload("res://Scenes/enemy_spawner.tscn")
 var boss_scene = preload("res://Scenes/boss.tscn")
 var cyclops_boss_script = preload("res://Scripts/cyclops_boss.gd")
@@ -380,7 +378,33 @@ func find_open_boss_spawn_position(boss_world_position: Vector2) -> Vector2i:
 		if player and is_instance_valid(player) and player.current_grid_pos == candidate:
 			continue
 		return candidate
-	return Vector2i(-1, -1)
+	return _nearest_free_arena_cell(center)
+
+const MIN_SPAWN_DISTANCE_TO_HERO := 2   # a minion never appears next to the hero
+
+func _nearest_free_arena_cell(center: Vector2i) -> Vector2i:
+	"""Fallback when none of the cells right around the boss is usable (the Hydra sits in the middle of a pool): the
+	free floor cell of the arena interior nearest to the boss, at least 2 cells from the hero. Ties go to the top-left
+	cell, so the choice is repeatable. (-1, -1) when the arena has no free floor."""
+	if boss_arena_rect.size == Vector2i.ZERO:
+		return Vector2i(-1, -1)
+	var best := Vector2i(-1, -1)
+	var best_distance := 1 << 30
+	var inner := boss_arena_rect.grow(-1)
+	for y in range(inner.position.y, inner.end.y):
+		for x in range(inner.position.x, inner.end.x):
+			var cell := Vector2i(x, y)
+			if not grid_manager.is_enemy_walkable(cell) or get_enemy_at(cell) != null:
+				continue
+			if player and is_instance_valid(player):
+				var gap: Vector2i = cell - player.current_grid_pos
+				if absi(gap.x) + absi(gap.y) < MIN_SPAWN_DISTANCE_TO_HERO:
+					continue
+			var distance := absi(cell.x - center.x) + absi(cell.y - center.y)
+			if distance < best_distance:
+				best_distance = distance
+				best = cell
+	return best
 
 func get_enemy_at(grid_pos: Vector2i) -> Enemy:
 	for enemy in enemies:
@@ -712,10 +736,6 @@ func spawn_enemy(grid_pos: Vector2i, patrol_pattern: Array = [], enemy_type: Str
 			enemy = jumper_enemy_scene.instantiate()
 		"wall_hugger":
 			enemy = wall_hugger_scene.instantiate()
-		"birdie":
-			enemy = birdie_scene.instantiate()
-		"zapper":
-			enemy = zapper_scene.instantiate()
 		"noggle":
 			enemy = noggle_scene.instantiate()
 		_:
@@ -840,15 +860,48 @@ func level_complete():
 	var previous_best: int = save_manager.get_best_score(current_world, current_level) if save_manager else 0
 	summary["previous_best"] = previous_best
 	summary["is_new_record"] = summary["level_points"] > previous_best
-	if save_manager and save_manager.has_method("record_level_completion") and not _is_custom_level():
-		save_manager.record_level_completion(current_world, current_level, summary["level_points"])
 	# The last level of the last world gets the long campaign-winning fanfare.
 	var is_final_level: bool = is_instance_valid(level_manager) and current_world >= level_manager.max_world and current_level >= level_manager.levels_per_world
+	# Read before the save is updated: a level cleared in an earlier run lets the player pick the next level or the map.
+	summary["replay"] = was_already_cleared()
+	summary["has_next"] = not is_final_level
+	if save_manager and save_manager.has_method("record_level_completion") and not _is_custom_level():
+		save_manager.record_level_completion(current_world, current_level, summary["level_points"])
 	_play_sound("play_victory", [is_final_level])
 	var victory_screen = victory_screen_scene.instantiate()
 	get_parent().add_child(victory_screen)
 	victory_screen.show_victory(summary)
 	victory_screen.continue_pressed.connect(_on_victory_continue)
+	victory_screen.next_level_pressed.connect(_on_victory_next_level)
+	victory_screen.map_pressed.connect(_on_victory_map)
+
+
+func was_already_cleared() -> bool:
+	"""True if the current campaign level was beaten before this run (never for an editor test level). Call before the save
+	records the clear. The saved level counter stops at the boss, so a boss counts as cleared once the next world is open."""
+	if not save_manager or _is_custom_level():
+		return false
+	if current_level >= Constants.BOSS_LEVEL:
+		return save_manager.get_max_world() > current_world
+	return save_manager.get_max_level(current_world) > current_level
+
+func _on_victory_next_level() -> void:
+	"""Replayed level: play the next one straight away (the first level of the next world after a boss)."""
+	var session = get_node_or_null("/root/GameSession")
+	if session:
+		session.selected_world = current_world
+		session.selected_level = current_level + 1
+		if current_level >= level_manager.levels_per_world:
+			session.selected_world = current_world + 1
+			session.selected_level = 1
+	get_tree().change_scene_to_file("res://Scenes/main.tscn")
+
+func _on_victory_map() -> void:
+	"""Replayed level: back to the world map, on the world just played."""
+	var session = get_node_or_null("/root/GameSession")
+	if session:
+		session.selected_world = current_world
+	get_tree().change_scene_to_file("res://Scenes/overworld_map.tscn")
 
 
 func _is_custom_level() -> bool:

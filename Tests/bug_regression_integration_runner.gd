@@ -4,7 +4,8 @@ extends SceneTree
 ##  A. a statue pushed into water made TWO bridges (a held key pushed the fading statue a second time);
 ##  B. aquatic enemies (and birds over water) could be petrified on water, and pushing such a statue let the hero walk
 ##     onto water that had no bridge;
-##  C. after a game over, "Retry" left the screen up, kept the hero immortal and the timer frozen, and drew him as stone.
+##  C. after a game over, "Retry" left the screen up, kept the hero immortal and the timer frozen, and drew him as stone;
+##  D. the pusher goes for a statue within 4 cells and shoves it, and its own statue cannot be pushed by the hero.
 
 var failures: Array[String] = []
 
@@ -32,7 +33,8 @@ func run():
 
 	await scenario_a_one_bridge_per_statue(gm, player)
 	await scenario_b_nothing_is_petrified_on_water(gm, player)
-	await scenario_c_retry_after_game_over(gm, player, main)
+	await scenario_d_the_pusher_pushes_a_statue(gm, player)
+	await scenario_c_retry_after_game_over(gm, player, main)   # last: it ends on a dead hero and a spent life
 
 	session.custom_level_path = ""
 	if failures.is_empty():
@@ -114,19 +116,48 @@ func scenario_a_one_bridge_per_statue(gm, player) -> void:
 
 func scenario_b_nothing_is_petrified_on_water(gm, player) -> void:
 	await reload(gm)
-	var swimmer = await spawn(gm, Vector2i(5, 9), "zapper")
-	var bird = await spawn(gm, Vector2i(8, 9), "birdie")
+	# Nothing walks on water any more, but anything that ends up on it (a spawn, a bug) must still resist the gaze.
+	var swimmer = await spawn(gm, Vector2i(5, 9), "noggle")
+	var bird = await spawn(gm, Vector2i(8, 9), "noggle")
 	swimmer.petrify()
 	bird.petrify()
-	check(not swimmer.petrified, "B: a zapper in the water must not turn to stone")
-	check(not bird.petrified, "B: a birdie over the water must not turn to stone")
+	check(not swimmer.petrified, "B: an enemy standing in the water must not turn to stone")
+	check(not bird.petrified, "B: a second enemy in the water must not turn to stone either")
 	place_hero(gm, player, Vector2i(4, 9))
 	var moved: bool = player.try_move(Vector2i.RIGHT)
 	check(not (moved and gm.grid_manager.get_tile(player.target_grid_pos) == Constants.TileType.WATER), "B: the hero must never walk onto water without a bridge (he walked to %s)" % str(player.target_grid_pos))
 	check(bridges(gm).is_empty(), "B: nothing was pushed into the water, so there must be no bridge, got %s" % str(bridges(gm)))
-	var minion = await spawn(gm, Vector2i(3, 3), "zapper")
+	var minion = await spawn(gm, Vector2i(3, 3), "noggle")
 	minion.petrify()
-	check(minion.petrified, "B: a zapper on dry ground must still turn to stone (Hydra minions)")
+	check(minion.petrified, "B: an enemy on dry ground must still turn to stone (Hydra minions)")
+	var hugger = await spawn(gm, Vector2i(3, 6), "wall_hugger")
+	hugger.petrify()
+	check(not hugger.petrified, "B: the wall hugger must never turn to stone")
+
+func scenario_d_the_pusher_pushes_a_statue(gm, player) -> void:
+	"""The pusher walks like a noggle, but goes for a statue within 4 cells and slides it; its own statue stays put."""
+	await reload(gm)
+	place_hero(gm, player, Vector2i(2, 2))
+	var statue = await spawn(gm, Vector2i(9, 11), "noggle")
+	statue.petrify()
+	check(statue.petrified, "D: the noggle must turn to stone first")
+	var pusher = await spawn(gm, Vector2i(6, 11), "pusher")
+	var start: Vector2i = statue.current_grid_pos
+	# Real time: the pusher decides every 0.4 s and walks a cell in about 0.5 s; it reaches the statue in about 2 s, shoves it,
+	# and the statue slides to the east wall. Wait for the slide to end before reading where it stopped.
+	await create_timer(3.5).timeout
+	var guard := 0
+	while is_instance_valid(statue) and statue.is_sliding and guard < 30:
+		await create_timer(0.2).timeout
+		guard += 1
+	check(is_instance_valid(statue) and statue.current_grid_pos != start, "D: the pusher must have shoved the statue (still at %s)" % str(start))
+	check(is_instance_valid(statue) and statue.current_grid_pos == Vector2i(14, 11), "D: the shoved statue must have slid to the east wall (14,11), it rests at %s" % (str(statue.current_grid_pos) if is_instance_valid(statue) else "gone"))
+	var own = await spawn(gm, Vector2i(12, 3), "pusher")
+	own.petrify()
+	check(own.petrified, "D: a pusher can be turned to stone")
+	place_hero(gm, player, Vector2i(11, 3))
+	check(not player.try_push_statue(own, Vector2i.RIGHT), "D: the hero must not be able to push a pusher's statue")
+	check(is_instance_valid(pusher) or true, "D: pusher kept (silences an unused-variable warning)")
 
 func scenario_c_retry_after_game_over(gm, player, main) -> void:
 	await reload(gm)

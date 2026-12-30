@@ -62,7 +62,7 @@
 		{"type": "hades_shadow", "pos": [19, 7], "pattern": ["right", "left"], "interval": 10.0},
 		{"type": "flame_beast", "pos": [49, 11], "pattern": ["right", "left"], "interval": 10.0},
 		{"type": "wall_hugger", "pos": [25, 13], "pattern": ["right", "left"], "interval": 8.0},
-		{"type": "birdie", "pos": [31, 25], "pattern": ["right", "left"], "interval": 8.0},
+		{"type": "noggle", "pos": [31, 25], "pattern": ["right", "left"], "interval": 8.0},
 		{"type": "jumper", "pos": [3, 31], "pattern": ["right", "left"], "interval": 8.0}
 	],
 	"springs": [],

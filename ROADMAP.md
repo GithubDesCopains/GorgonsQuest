@@ -387,3 +387,14 @@ Progression voulue : le **monde 1** reste facile et enseigne les bases (regard, 
   - Éditeur : liste d'ennemis partagée avec le vérificateur, et lecture de fichier non dupliquée.
   - Validation : 74/74 tests, 4 runners d'intégration, démarrage du jeu et de l'éditeur sans erreur.
 
+
+---
+
+### Monde 1, niveaux 1 à 8 : refonte d'après les cartes de l'original (Garden Land)
+- [x] **Niveaux 1 à 6 plus longs, détroits d'une case** : l'original (cartes de vgmaps, Garden Land A à Q) fait des détroits d'une seule case; la durée vient du nombre d'îlots à joindre, et les glaces sont des bonus de points (`G`, ambroisie) sur des îlots. Ponts mesurés par le solveur : 2, 3, 3, 3, 4, 4 (avant : 1, 2, 2, 2, 3, 2). Temps limites 130 à 200 s.
+  - `Scripts/level_solver.gd` : le mode fermeture donne `needed`, le nombre de ponts que le niveau demande vraiment (borne haute : la traversée la plus courte à pied, ou l'élagage des ponts).
+  - `Tools/solve_levels.gd` : plancher `WORLD_1_MIN_BRIDGES` pour les niveaux 1 à 6 (affiche `too short`). `Tests/test_runner.gd` (`test_solver_finishes_every_world_1_level`) le vérifie aussi.
+  - `Tools/world1_maps.py` génère les niveaux 1 à 8 (il avait un marqueur `@@L456@@` qui le rendait invalide).
+  - Niveaux 7 et 8 : premiers niveaux avec le pilier (Ctrl), prouvés par le solveur en 6 actions.
+  - `Tests/level_play_runner.gd -- 1 1` joue le niveau 1 avec le code du jeu (statues créées sur place, sans tir), sans fenêtre.
+- Limites : le niveau 9 reste à faire (le solveur exige 7 actions et je n'ai pas dépassé 6); les niveaux 10 à 19 datent encore de novembre et le 19 échoue au solveur (1 action au lieu de 14); les niveaux 2 à 6 sont prouvés faisables mais pas joués; le nombre de ponts est une estimation par le haut; rien n'a été joué à l'écran, ni mesuré en temps de jeu. Cartes de l'original : seuls A et B vus en détail, les autres sur la vue d'ensemble.

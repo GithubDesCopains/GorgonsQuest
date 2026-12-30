@@ -119,7 +119,7 @@ static func create_test_level() -> LevelData:
 			"pattern": [Vector2i.RIGHT, Vector2i.RIGHT, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.LEFT, Vector2i.LEFT]
 		},
 		{
-			"type": "birdie",
+			"type": "wall_hugger",
 			"pos": Vector2i(8, 4),
 			"pattern": [Vector2i.DOWN, Vector2i.DOWN, Vector2i.UP, Vector2i.UP]
 		},
@@ -134,7 +134,7 @@ static func create_test_level() -> LevelData:
 			"pattern": [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 		},
 		{
-			"type": "zapper",
+			"type": "noggle",
 			"pos": Vector2i(7, 7),
 			"pattern": [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 		},
@@ -196,9 +196,9 @@ static func create_level_1_2() -> LevelData:
 	lvl.enemies = [
 		{"type": "noggle", "pos": Vector2i(8, 7), "pattern": [Vector2i.RIGHT, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.LEFT]},
 		{"type": "noggle", "pos": Vector2i(6, 3), "pattern": [Vector2i.DOWN, Vector2i.DOWN, Vector2i.UP, Vector2i.UP]},
-		{"type": "birdie", "pos": Vector2i(10, 5), "pattern": [Vector2i.LEFT, Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP]},
-		{"type": "zapper", "pos": Vector2i(4, 4), "pattern": [Vector2i.RIGHT, Vector2i.LEFT]},
-		{"type": "zapper", "pos": Vector2i(11, 9), "pattern": [Vector2i.UP, Vector2i.DOWN]}
+		{"type": "wall_hugger", "pos": Vector2i(10, 5), "pattern": [Vector2i.LEFT, Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP]},
+		{"type": "noggle", "pos": Vector2i(4, 4), "pattern": [Vector2i.RIGHT, Vector2i.LEFT]},
+		{"type": "noggle", "pos": Vector2i(11, 9), "pattern": [Vector2i.UP, Vector2i.DOWN]}
 	]
 	
 	return lvl
@@ -241,7 +241,7 @@ static func create_hydra_boss_level() -> LevelData:
 	lvl.boss_health = 4
 	lvl.boss_position = Vector2i(8, 7)
 	lvl.boss_arena = Rect2i(Vector2i(4, 3), Vector2i(9, 9))
-	lvl.boss_minion_type = "zapper"
+	lvl.boss_minion_type = "noggle"
 	lvl.boss_spawn_interval = 2.8
 	lvl.player_start = Vector2i(8, 10)
 	lvl.time_limit = 210
@@ -254,7 +254,7 @@ static func create_hydra_boss_level() -> LevelData:
 				row.append(Constants.TileType.WALL)
 			elif lvl.boss_arena.has_point(pos) and (x == lvl.boss_arena.position.x or x == lvl.boss_arena.end.x - 1 or y == lvl.boss_arena.position.y or y == lvl.boss_arena.end.y - 1):
 				row.append(Constants.TileType.WALL)
-			elif (x >= 6 and x <= 10 and y >= 5 and y <= 9):
+			elif (x >= 7 and x <= 9 and y >= 6 and y <= 8):   # a 3x3 pool leaves a 2-cell floor ring: the hero can stand behind a statue to push it in
 				row.append(Constants.TileType.WATER)
 			else:
 				row.append(Constants.TileType.GROUND)
@@ -350,10 +350,10 @@ static func create_level_1_3() -> LevelData:
 	lvl.enemies = [
 		{"type": "noggle", "pos": Vector2i(4, 2), "pattern": [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]},
 		{"type": "noggle", "pos": Vector2i(12, 2), "pattern": [Vector2i.LEFT, Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP]},
-		{"type": "birdie", "pos": Vector2i(6, 7), "pattern": [Vector2i.RIGHT, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.LEFT]},
-		{"type": "birdie", "pos": Vector2i(10, 7), "pattern": [Vector2i.LEFT, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.RIGHT]},
-		{"type": "zapper", "pos": Vector2i(8, 5), "pattern": [Vector2i.UP, Vector2i.DOWN]},
-		{"type": "zapper", "pos": Vector2i(8, 9), "pattern": [Vector2i.DOWN, Vector2i.UP]}
+		{"type": "wall_hugger", "pos": Vector2i(6, 7), "pattern": [Vector2i.RIGHT, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.LEFT]},
+		{"type": "wall_hugger", "pos": Vector2i(10, 7), "pattern": [Vector2i.LEFT, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.RIGHT]},
+		{"type": "noggle", "pos": Vector2i(8, 5), "pattern": [Vector2i.UP, Vector2i.DOWN]},
+		{"type": "noggle", "pos": Vector2i(8, 9), "pattern": [Vector2i.DOWN, Vector2i.UP]}
 	]
 	
 	return lvl

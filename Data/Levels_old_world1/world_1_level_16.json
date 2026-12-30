@@ -1,0 +1,39 @@
+{
+	"world": 1,
+	"level": 16,
+	"name": "Garden P - Stepping Stones",
+	"source_note": "Easy recap: three islands in a row. Petrify a noggle and push its statue into the water to bridge each channel.",
+	"time_limit": 120,
+	"player_start": [7, 10],
+	"grid": [
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~...~~...~~~~",
+		"~~~~...~~...~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~......~~~~~",
+		"~~~~~......~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~........~~~~",
+		"~~~..........~~~",
+		"~~~..........~~~",
+		"~~~~........~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~"
+	],
+	"soul_urns": [[5, 2], [10, 2], [8, 6]],
+	"enemies": [],
+	"spawners": [
+		{"type": "noggle", "pos": [4, 9], "pattern": ["right", "left"], "interval": 5.2},
+		{"type": "noggle", "pos": [11, 9], "pattern": ["left", "right"], "interval": 5.2}
+	],
+	"springs": [],
+	"rotators": [],
+	"warps": [],
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [],
+	"bonus_items": [{"kind": "ambrosia", "pos": [6, 5]}, {"kind": "ambrosia", "pos": [9, 3]}]
+}

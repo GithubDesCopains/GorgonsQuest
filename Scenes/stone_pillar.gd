@@ -5,23 +5,29 @@ class_name StonePillar
 
 var grid_pos: Vector2i
 
+const PixelArt = preload("res://Scripts/pixel_art.gd")
+
+# Stone pillar: I outline, L light, M stone, D shade.
+const SPRITE := [
+	"IIIIIIIIIIII",
+	"ILLLLLLLLLDI",
+	"IDDDDDDDDDDI",
+	"IILMMMMMMDII",
+	".ILMLMMMMDI.",
+	".ILMLMMMMDI.",
+	".ILMMMMLMDI.",
+	".ILMMMMLMDI.",
+	".ILMMMMMMDI.",
+	"IIDDDDDDDDII",
+	"ILLLLLLLLLDI",
+	"IIIIIIIIIIII",
+]
+
 func _ready():
-	# Create visual
-	var visual = ColorRect.new()
-	visual.size = Vector2(60, 60)
-	visual.position = Vector2(-30, -30)
-	visual.color = Constants.COLOR_STONE_GRAY
-	add_child(visual)
-	
-	# Add border
-	var border = ColorRect.new()
-	border.size = Vector2(52, 52)
-	border.position = Vector2(-26, -26)
-	border.color = Color(0.5, 0.5, 0.5)
-	add_child(border)
-	visual.z_index = 1
-	
 	z_index = Constants.LAYER_OBJECTS
+
+func _draw() -> void:
+	PixelArt.draw(self, SPRITE, {"I": Color("1A1418"), "L": Color("E6E6DC"), "M": Constants.COLOR_STONE_GRAY, "D": Color("7A7A72")}, Vector2.ZERO, 5.0)
 
 func initialize(pos: Vector2i):
 	"""Initialize pillar at grid position"""
@@ -51,7 +57,7 @@ func create_debris():
 	
 	for i in range(6):
 		var chip = ColorRect.new()
-		chip.size = Vector2(8, 8)
+		chip.size = Vector2(6, 6)
 		chip.position = position + Vector2(randf_range(-15, 15), randf_range(-15, 15))
 		chip.color = Constants.COLOR_STONE_GRAY
 		chip.z_index = Constants.LAYER_EFFECTS

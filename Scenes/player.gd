@@ -41,6 +41,8 @@ var hero_visual: Node2D
 var last_slide_direction: Vector2i = Vector2i.ZERO
 var last_slide_path: Array[Vector2i] = []
 var last_slide_strikes: Array = []   # hammer strikes met on the last computed slide: {pivot, cell, quarter_turns, launch}
+var last_slide_stops: Array = []     # every place the last slide must pass through, in order: {cell} for a bend (spring, rotator,
+									 # belt), {cell, jump_to} for a warp, {cell, strike} for a hammer strike
 var hammer_push_armed := true        # re-armed when the direction key is released, so a held key turns a hammer only once
 const MAX_STRIKES_PER_SLIDE := 8     # a ring of hammers could otherwise bounce one block forever
 var forced_move_direction: Vector2i = Vector2i.ZERO
@@ -297,6 +299,9 @@ func try_push_statue(statue: Enemy, push_direction: Vector2i) -> bool:
 	# A statue that is still sliding (or already sinking) cannot be pushed again: it would slide or sink twice.
 	if statue.is_sliding or statue.is_squashed:
 		return false
+	# The statue of some species (the pusher) is a fixed block: it blocks the way and cannot be moved.
+	if statue.has_method("is_pushable_statue") and not statue.is_pushable_statue():
+		return false
 	var statue_next_pos = statue.current_grid_pos + push_direction
 	if not grid_manager.can_enter_one_way(statue_next_pos, push_direction):
 		return false
@@ -398,7 +403,11 @@ func _find_hammer_node(pivot: Vector2i) -> Node:
 func hammer_waypoints(start_cell: Vector2i) -> Array:
 	"""Stops for a slide animation: one per hammer strike, each waiting for the head's swing."""
 	var waypoints: Array = []
-	for strike in last_slide_strikes:
+	for stop in last_slide_stops:
+		if not stop.has("strike"):
+			waypoints.append(stop)   # a bend or a warp: the animation turns (or jumps) there instead of cutting the corner
+			continue
+		var strike: Dictionary = stop["strike"]
 		var hammer = _find_hammer_node(strike["pivot"])
 		var pivot: Vector2i = strike["pivot"]
 		var quarter_turns: int = strike["quarter_turns"]
@@ -420,6 +429,7 @@ func calculate_slide_path_on_ground(start_pos: Vector2i, direction: Vector2i) ->
 		grid_manager.hammer_dirs = hammers_before
 		grid_manager.hammer_swing_cells = swings_before
 		last_slide_strikes.clear()
+		last_slide_stops.clear()
 	var guard := 0
 	while grid_manager.get_tile(final_pos) == Constants.TileType.HOLE and final_pos != start_pos and guard < grid_manager.cols + grid_manager.rows:
 		final_pos -= last_slide_direction
@@ -431,6 +441,7 @@ func _calculate_slide_path_raw(start_pos: Vector2i, direction: Vector2i) -> Vect
 	last_slide_direction = direction
 	last_slide_path.clear()
 	last_slide_strikes.clear()
+	last_slide_stops.clear()
 	var current_pos = start_pos
 	var slide_direction = direction
 	var visited_rotators: Dictionary = {}
@@ -456,7 +467,9 @@ func _calculate_slide_path_raw(start_pos: Vector2i, direction: Vector2i) -> Vect
 			if strike.is_empty() or last_slide_strikes.size() >= MAX_STRIKES_PER_SLIDE:
 				return current_pos
 			grid_manager.turn_hammer(strike["pivot"], strike["new_head"])
-			last_slide_strikes.append({"pivot": strike["pivot"], "cell": current_pos, "quarter_turns": strike["quarter_turns"], "launch": strike["launch"]})
+			var struck := {"pivot": strike["pivot"], "cell": current_pos, "quarter_turns": strike["quarter_turns"], "launch": strike["launch"]}
+			last_slide_strikes.append(struck)
+			last_slide_stops.append({"cell": current_pos, "strike": struck})
 			slide_direction = strike["launch"]
 			last_slide_direction = slide_direction
 			next_pos = current_pos + slide_direction
@@ -475,6 +488,8 @@ func _calculate_slide_path_raw(start_pos: Vector2i, direction: Vector2i) -> Vect
 			var spring = get_rotator_or_spring_at(next_pos, true)
 			if spring:
 				spring.animate_compression()
+			if spring_direction != slide_direction:
+				last_slide_stops.append({"cell": next_pos})
 			slide_direction = spring_direction
 			current_pos = next_pos
 			last_slide_direction = slide_direction
@@ -493,6 +508,8 @@ func _calculate_slide_path_raw(start_pos: Vector2i, direction: Vector2i) -> Vect
 			var conveyor = gm.find_conveyor_at(next_pos) if gm else null
 			if conveyor:
 				conveyor.animate_motion()
+			if conveyor_direction != slide_direction:
+				last_slide_stops.append({"cell": next_pos})
 			slide_direction = conveyor_direction
 			current_pos = next_pos
 			last_slide_direction = slide_direction
@@ -512,6 +529,7 @@ func _calculate_slide_path_raw(start_pos: Vector2i, direction: Vector2i) -> Vect
 				warp.animate_activation()
 			last_slide_path.append(next_pos)
 			last_slide_path.append(warp_destination)
+			last_slide_stops.append({"cell": next_pos, "jump_to": warp_destination})
 			current_pos = warp_destination
 			next_pos = current_pos + slide_direction
 			continue
@@ -526,6 +544,7 @@ func _calculate_slide_path_raw(start_pos: Vector2i, direction: Vector2i) -> Vect
 			var rotator = get_rotator_or_spring_at(next_pos, false)
 			if rotator:
 				rotator.animate_turn()
+			last_slide_stops.append({"cell": next_pos})
 			slide_direction = rotate_direction_90(slide_direction, turn)
 			current_pos = next_pos
 			last_slide_direction = slide_direction

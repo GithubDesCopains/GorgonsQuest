@@ -1,21 +1,51 @@
 extends Node2D
 
-## Procedural HD-inspired tile details. Overlay only; grid/collision data unchanged.
+## Pixel-art tile details drawn over the flat tile fills. Overlay only; grid/collision data unchanged.
+## One art pixel is 6 screen px, so a tile is 12x12 art pixels. No antialiasing, no gradients.
+
+const PixelArt = preload("res://Scripts/pixel_art.gd")
 
 const TILE := 72.0
 const OFFSET_X := 384.0
-const INK := Color("1A1418")
-const WATER_DARK := Color("5FA8CC")
-const WATER_LIGHT := Color("E3F6F7")
-const MARBLE_LINE := Color("B8A27E")
-const MARBLE_LIGHT := Color("FFF6E0")
-const GRASS_DARK := Color("A9C9A0")
-const FROST := Color("EAF6F8")
-const EDGE_WIDTH := 5.0
+const PX := 6.0
+const WATER_STEPS_PER_SECOND := 3.0
+const WorldTheme = preload("res://Scripts/world_theme.gd")
 
+const INK := Color("1A1418")
+
+const HOLE := [
+	"............",
+	"...IIIIII...",
+	"..IWWWWWWI..",
+	".IWWWWWWWWI.",
+	".IWWWLLWWWI.",
+	".IWWWWWWWWI.",
+	".IWWWWWWWWI.",
+	".IWWWWWWWWI.",
+	".IWWWWWWWWI.",
+	"..IWWWWWWI..",
+	"...IIIIII...",
+	"............",
+]
+const GEM := [
+	"..WW..",
+	".WWWW.",
+	"WWWWWW",
+	"WWWWWW",
+	".WWWW.",
+	"..WW..",
+]
+
+var theme: Dictionary = WorldTheme.for_world(1)   # colours and motifs of the current world (world_theme.gd)
 var _layout: Array = []
 var _phase := 0.0
+var _step := 0
+var _view_origin := Vector2.ZERO
 var _has_water := false
+
+func set_world(world: int) -> void:
+	theme = WorldTheme.for_world(world)
+	queue_redraw()
 
 func set_layout(layout: Array) -> void:
 	_layout = layout.duplicate(true)
@@ -27,8 +57,16 @@ func set_layout(layout: Array) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	# Only the visible cells are drawn: redraw when the camera moves, and once per water animation step.
+	var origin := get_viewport().get_canvas_transform().origin if is_inside_tree() else Vector2.ZERO
+	var changed := origin != _view_origin
+	_view_origin = origin
 	if _has_water:
 		_phase += delta
+		var step := int(_phase * WATER_STEPS_PER_SECOND)
+		changed = changed or step != _step
+		_step = step
+	if changed:
 		queue_redraw()
 
 func _visible_cells() -> Rect2i:
@@ -46,118 +84,159 @@ func _draw() -> void:
 	for y in range(maxi(shown.position.y, 0), mini(_layout.size(), shown.end.y)):
 		var row: Array = _layout[y]
 		for x in range(maxi(shown.position.x, 0), mini(row.size(), shown.end.x)):
-			var tile_type: int = row[x]
-			var origin := Vector2(OFFSET_X + x * TILE + 1.0, y * TILE + 1.0)
-			match tile_type:
+			var origin := Vector2(OFFSET_X + x * TILE, y * TILE)
+			match row[x]:
 				Constants.TileType.WATER:
 					_draw_water(origin, x, y)
-				Constants.TileType.GROUND, Constants.TileType.ICE, Constants.TileType.SPRING, Constants.TileType.ROTATOR:
-					_draw_marble(origin, x, y, false)
 				Constants.TileType.SLIPPERY:
-					_draw_marble(origin, x, y, true)
-				Constants.TileType.WALL, Constants.TileType.STONE_BLOCK:
-					_draw_cut_stone(origin, x, y, tile_type == Constants.TileType.STONE_BLOCK)
-				Constants.TileType.ONE_WAY, Constants.TileType.CONVEYOR, Constants.TileType.WARP:
-					_draw_marble(origin, x, y, false)
+					_draw_ice(origin, x, y)
+				Constants.TileType.WALL:
+					_draw_brick(origin)
+				Constants.TileType.STONE_BLOCK:
+					_draw_block(origin, x, y)
 				Constants.TileType.HOLE:
 					_draw_hole(origin)
 				Constants.TileType.PLAYER_ONLY:
 					_draw_player_only(origin)
-			if tile_type != Constants.TileType.HOLE:
-				_draw_gouache(origin, x, y)
-			_draw_edges(x, y)
+				_:
+					_draw_ground(origin, x, y)
+			_draw_grid(origin)
 
-func _tile_class(x: int, y: int) -> int:
-	if y < 0 or y >= _layout.size() or x < 0 or x >= _layout[y].size():
-		return -1
-	match _layout[y][x]:
-		Constants.TileType.WALL, Constants.TileType.STONE_BLOCK:
-			return 1
-		Constants.TileType.WATER, Constants.TileType.HOLE:
-			return 2
-	return 0
+func _draw_grid(origin: Vector2) -> void:
+	"""Light grid: each cell draws its top and left edge (2 px), so lines never overlap."""
+	draw_rect(Rect2(origin, Vector2(TILE, 2.0)), theme["grid"])
+	draw_rect(Rect2(origin + Vector2(0.0, 2.0), Vector2(2.0, TILE - 2.0)), theme["grid"])
 
-func _draw_edges(x: int, y: int) -> void:
-	"""Thick black ink line wherever land, water and walls meet (right and bottom edges only, so each border is drawn once)."""
-	var here := _tile_class(x, y)
-	var corner := Vector2(OFFSET_X + x * TILE, y * TILE)
-	var half := EDGE_WIDTH * 0.5
-	var right := _tile_class(x + 1, y)
-	if right >= 0 and right != here:
-		draw_line(corner + Vector2(TILE, -half), corner + Vector2(TILE, TILE + half), INK, EDGE_WIDTH, true)
-	var below := _tile_class(x, y + 1)
-	if below >= 0 and below != here:
-		draw_line(corner + Vector2(-half, TILE), corner + Vector2(TILE + half, TILE), INK, EDGE_WIDTH, true)
+func _rect(origin: Vector2, cx: int, cy: int, w: int, h: int, color: Color) -> void:
+	"""Rect on the 12x12 art-pixel grid of the tile at origin."""
+	draw_rect(Rect2(origin + Vector2(cx, cy) * PX, Vector2(w, h) * PX), color)
 
-func _draw_gouache(origin: Vector2, x: int, y: int) -> void:
-	"""Deterministic semi-transparent brush strokes, so each flat tile looks hand-painted."""
-	var seed := posmod(x * 73 + y * 151, 997)
+func _draw_ground(origin: Vector2, x: int, y: int) -> void:
+	var dark: Color = theme["ground_dark"]
+	var light: Color = theme["ground_light"]
+	var h := posmod(x * 73 + y * 151, 997)
+	match theme["ground_motif"]:
+		"cracks":   # Hades: dark flagstones with a glowing crack
+			_rect(origin, h % 12, (h * 5 + 3) % 12, 1, 1, dark)
+			if h % 3 == 0:
+				var cx := 2 + h % 7
+				var cy := 2 + (h * 3) % 6
+				_rect(origin, cx, cy, 1, 2, theme["accent"])
+				_rect(origin, cx + 1, cy + 2, 2, 1, theme["accent"])
+				_rect(origin, cx + 3, cy + 3, 1, 2, theme["accent"])
+		"marble":   # Olympus: pale marble with a gold inlay line and a vein
+			_rect(origin, 0, 11, 12, 1, dark)
+			_rect(origin, 11, 0, 1, 12, dark)
+			_rect(origin, 1, 1, 3, 1, light)
+			if h % 4 == 0:
+				_rect(origin, 5, 5, 2, 2, theme["accent"])
+			else:
+				_rect(origin, (h * 7) % 9, 3 + (h * 3) % 6, 3, 1, dark)
+		"flags":    # Labyrinth: worn flagstones, a joint pattern that shifts every row
+			var shift := 0 if y % 2 == 0 else 6
+			_rect(origin, 0, 5, 12, 1, dark)
+			_rect(origin, 0, 11, 12, 1, dark)
+			_rect(origin, (shift + 3) % 12, 0, 1, 5, dark)
+			_rect(origin, shift % 12, 6, 1, 5, dark)
+			if h % 5 == 0:
+				_rect(origin, 2 + h % 7, 2 + h % 3, 2, 1, light)
+		_:          # Aegean sand: a few specks
+			_rect(origin, h % 12, (h * 5 + 3) % 12, 1, 1, dark)
+			_rect(origin, (h * 7 + 4) % 11, (h * 3 + 1) % 12, 2, 1, dark)
+
+func _draw_ice(origin: Vector2, x: int, y: int) -> void:
 	for i in range(3):
-		var a := float(posmod(seed * (i + 3) + i * 41, 61))
-		var p := origin + Vector2(8.0 + fposmod(a * 1.9, 46.0), 8.0 + fposmod(a * 3.1 + i * 13.0, 46.0))
-		draw_line(p, p + Vector2(11.0, -4.0 + i * 3.0), Color(1, 1, 1, 0.22), 7.0, true)
-	var q := origin + Vector2(10.0 + fposmod(float(seed), 40.0), 44.0 + fposmod(seed * 0.7, 14.0))
-	draw_line(q, q + Vector2(14.0, 2.0), Color(0.4, 0.25, 0.1, 0.10), 6.0, true)
+		_rect(origin, 2 + i, 4 - i, 1, 1, theme["ice_light"])
+		_rect(origin, 7 + i, 10 - i, 1, 1, theme["ice_light"])
+	var h := posmod(x * 31 + y * 17, 53)
+	_rect(origin, h % 12, (h * 3) % 12, 1, 1, theme["ice_dark"])
 
 func _draw_water(origin: Vector2, x: int, y: int) -> void:
-	var wave_y := origin.y + 17.0 + fposmod(_phase * 24.0 + x * 11.0 + y * 7.0, 37.0)
-	var alpha := 0.2 + (sin(_phase * 2.2 + x * 0.8 + y) + 1.0) * 0.12
-	var color := WATER_LIGHT
-	color.a = alpha
-	draw_arc(Vector2(origin.x + 35.0, wave_y), 15.0, PI * 1.08, PI * 1.92, 16, color, 2.0, true)
-	draw_line(Vector2(origin.x + 9.0, origin.y + 52.0), Vector2(origin.x + 22.0, origin.y + 52.0), WATER_DARK, 1.0)
+	var light: Color = theme["water_light"]
+	var dark: Color = theme["water_dark"]
+	var col := posmod(x * 5 + y * 3, 6) + 1
+	match theme["water_motif"]:
+		"styx":   # Hades: dark green water, pale souls drifting up
+			var rise := posmod(_step + x * 3 + y, 6) * 2
+			_rect(origin, col, 11 - rise, 1, 1, light)
+			if posmod(x + y, 3) == 0:
+				_rect(origin, col + 3, posmod(14 - rise, 12), 1, 2, light)
+			_rect(origin, posmod(col + 4, 9), posmod(rise + 3, 12), 2, 1, dark)
+		"sky":    # Olympus: open sky, a cloud slowly crossing
+			var drift := posmod(_step + x * 2 + y, 12)
+			_rect(origin, drift, 2 + posmod(x * 5 + y, 5), 4, 1, light)
+			_rect(origin, drift + 1, 1 + posmod(x * 5 + y, 5), 2, 1, light)
+			_rect(origin, posmod(col + 5, 10), 9, 2, 1, dark)
+		"pit":    # Labyrinth: a bottomless dark pit with a faint rim
+			_rect(origin, 0, 0, 12, 1, dark)
+			_rect(origin, 0, 0, 1, 12, dark)
+			if posmod(_step + x + y, 5) == 0:
+				_rect(origin, col + 2, 6, 1, 1, light)
+		_:        # Aegean waves
+			var row := posmod(_step + x + y * 2, 4) * 3 + 1
+			_rect(origin, col, row, 3, 1, light)
+			_rect(origin, posmod(col + 4, 9), posmod(row + 6, 12), 2, 1, dark)
+
+func _draw_brick(origin: Vector2) -> void:
+	var light: Color = theme["wall_light"]
+	var dark: Color = theme["wall_dark"]
+	match theme["wall_motif"]:
+		"columns":   # Olympus: fluted columns with gold capitals
+			for column in range(3):
+				var cx := column * 4
+				_rect(origin, cx, 0, 4, 1, theme["wall_accent"])
+				_rect(origin, cx, 11, 4, 1, theme["wall_accent"])
+				_rect(origin, cx + 1, 1, 2, 10, light)
+				_rect(origin, cx + 1, 1, 1, 10, dark)
+		"hedge":     # Labyrinth: a tall dark hedge, leaves in two greens and a few berries
+			var leaf := Color("3F6B3A")
+			var leaf_light := Color("5E8F4F")
+			_rect(origin, 0, 0, 12, 12, Color("2F4F2E"))
+			for i in range(6):
+				_rect(origin, (i * 5) % 11, (i * 3) % 11, 2, 1, leaf)
+				_rect(origin, (i * 7 + 2) % 11, (i * 5 + 4) % 11, 1, 2, leaf_light)
+			_rect(origin, 0, 0, 12, 1, dark)
+			_rect(origin, 5, 6, 1, 1, theme["wall_accent"])
+		_:            # bricks: a lighter top edge, a darker bottom edge, staggered joints
+			for course in range(3):
+				var top := course * 4
+				_rect(origin, 0, top, 12, 1, light)
+				_rect(origin, 0, top + 3, 12, 1, dark)
+				var joint := 5 if course % 2 == 0 else 2
+				_rect(origin, joint, top, 1, 3, dark)
+				_rect(origin, joint + 6, top, 1, 3, dark)
+			if theme["wall_motif"] == "brick" and theme["fx"] == "embers":   # Hades: glowing seams
+				_rect(origin, 5, 3, 1, 1, theme["wall_accent"])
+				_rect(origin, 8, 7, 1, 1, theme["wall_accent"])
+
+func _draw_block(origin: Vector2, x: int, y: int) -> void:
+	_rect(origin, 1, 1, 10, 10, INK)
+	_rect(origin, 2, 2, 8, 8, theme["block"])
+	_rect(origin, 2, 2, 8, 1, theme["block_light"])
+	_rect(origin, 2, 2, 1, 8, theme["block_light"])
+	_rect(origin, 2, 9, 8, 1, theme["block_dark"])
+	_rect(origin, 9, 2, 1, 8, theme["block_dark"])
+	var shift := posmod(x + y, 3)
+	for i in range(4):
+		_rect(origin, 4 + shift + (i % 2), 3 + i, 1, 1, theme["block_dark"])
 
 func _draw_hole(origin: Vector2) -> void:
-	# Round water hole set in the ground: dark rim, bright ripple.
-	var center := origin + Vector2(35.0, 35.0)
-	draw_circle(center, 29.0, INK)
-	draw_circle(center, 24.0, WATER_DARK)
-	var ripple := WATER_LIGHT
-	ripple.a = 0.35 + (sin(_phase * 2.0) + 1.0) * 0.15
-	draw_arc(center, 14.0, 0.0, TAU, 24, ripple, 2.0, true)
+	# Round water pit set into the floor.
+	_rect(origin, 0, 0, 12, 12, theme["ground"])
+	PixelArt.draw(self, HOLE, {"I": INK, "W": theme["water_dark"], "L": theme["water_light"]}, origin + Vector2(36, 36), PX)
 
 func _draw_player_only(origin: Vector2) -> void:
-	# Violet pad reserved for the hero, with a small gem mark.
-	var rect := Rect2(origin + Vector2(5, 5), Vector2(60, 60))
-	draw_rect(rect, Color("B79BE0"), false, 2.0)
-	var c := origin + Vector2(35.0, 35.0)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(9, 0), c + Vector2(0, 9), c + Vector2(-9, 0)]), Color("E6D8FA"))
-
-func _draw_marble(origin: Vector2, x: int, y: int, frosted: bool) -> void:
-	var tone := FROST if frosted else MARBLE_LINE
-	var selector := posmod(x * 3 + y * 5, 4)
-	var points := PackedVector2Array()
-	match selector:
-		0:
-			points = PackedVector2Array([origin + Vector2(13, 11), origin + Vector2(25, 24), origin + Vector2(19, 35), origin + Vector2(31, 48)])
-		1:
-			points = PackedVector2Array([origin + Vector2(55, 9), origin + Vector2(46, 21), origin + Vector2(53, 34), origin + Vector2(42, 52)])
-		2:
-			points = PackedVector2Array([origin + Vector2(7, 42), origin + Vector2(20, 37), origin + Vector2(29, 45)])
-		_:
-			points = PackedVector2Array([origin + Vector2(35, 8), origin + Vector2(43, 16), origin + Vector2(37, 28)])
-	draw_polyline(points, tone, 1.3, true)
-	if frosted:
-		draw_line(origin + Vector2(8, 9), origin + Vector2(18, 9), FROST, 1.0, true)
-		draw_line(origin + Vector2(49, 56), origin + Vector2(62, 56), FROST, 1.0, true)
-	else:
-		var seed := float(posmod(x * 17 + y * 31, 53))
-		var fleck := origin + Vector2(10.0 + fposmod(seed, 48.0), 10.0 + fposmod(seed * 1.7, 48.0))
-		draw_circle(fleck, 1.2, GRASS_DARK)
-
-func _draw_cut_stone(origin: Vector2, x: int, y: int, block: bool) -> void:
-	var inset := 6.0 if block else 4.0
-	var rect := Rect2(origin + Vector2(inset, inset), Vector2(TILE - 2.0 - inset * 2.0, TILE - 2.0 - inset * 2.0))
-	draw_rect(rect, INK, false, 3.0)
-	draw_line(rect.position + Vector2(3, 8), rect.position + Vector2(rect.size.x - 3, 8), MARBLE_LIGHT, 1.2)
-	draw_line(rect.position + Vector2(8, 8), rect.position + Vector2(8, rect.size.y - 3), MARBLE_LINE, 1.0)
-	if block:
-		var crack_start := rect.position + Vector2(35 + posmod(x + y, 8), 18)
-		draw_line(crack_start, crack_start + Vector2(-7, 9), Color("745F49"), 1.5)
-		draw_line(crack_start + Vector2(-7, 9), crack_start + Vector2(2, 18), Color("745F49"), 1.3)
+	# Violet pad reserved for the hero, with a small gem in the middle.
+	var dark: Color = theme["violet_dark"]
+	_rect(origin, 1, 1, 10, 1, dark)
+	_rect(origin, 1, 10, 10, 1, dark)
+	_rect(origin, 1, 2, 1, 8, dark)
+	_rect(origin, 10, 2, 1, 8, dark)
+	PixelArt.draw(self, GEM, {"W": theme["violet_light"]}, origin + Vector2(36, 36), PX)
 
 static func get_overlay_bounds() -> Rect2:
 	return Rect2(OFFSET_X, 0, Constants.PLAYFIELD_WIDTH, Constants.PLAYFIELD_HEIGHT)
 
 static func supports_tile(tile_type: int) -> bool:
 	return tile_type in [Constants.TileType.WATER, Constants.TileType.GROUND, Constants.TileType.ICE, Constants.TileType.SLIPPERY, Constants.TileType.WALL, Constants.TileType.STONE_BLOCK, Constants.TileType.SPRING, Constants.TileType.ROTATOR, Constants.TileType.ONE_WAY, Constants.TileType.CONVEYOR, Constants.TileType.WARP, Constants.TileType.HOLE, Constants.TileType.PLAYER_ONLY]
+

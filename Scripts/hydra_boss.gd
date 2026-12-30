@@ -28,7 +28,7 @@ func _ready():
 		grid_manager = gm.get_node_or_null("GridManager")
 		arena_rect = gm.boss_arena_rect
 
-func configure(name: String = "Lernaean Hydra", hp: int = 4, summon_type: String = "zapper", interval: float = 3.0):
+func configure(name: String = "Lernaean Hydra", hp: int = 4, summon_type: String = "noggle", interval: float = 3.0):
 	super.configure(name, hp, summon_type, interval)
 
 func _process(delta: float):

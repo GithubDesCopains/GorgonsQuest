@@ -69,29 +69,35 @@ func _finish_swing() -> void:
 		game_manager._play_sound("play_hammer")
 	queue_redraw()
 
+const BLOCK := 6.0  # one art pixel
+
+func _snap(v: Vector2) -> Vector2:
+	return (v / BLOCK).round() * BLOCK
+
+func _block(at: Vector2, color: Color, size: float = BLOCK) -> void:
+	draw_rect(Rect2(_snap(at) - Vector2(size, size) * 0.5, Vector2(size, size)), color)
+
 func _draw() -> void:
+	# Pixel hammer: every part is a square 6 px block placed on the grid, so the swing steps through the grid too.
 	var tile := float(Constants.TILE_SIZE)
 	var dir := Vector2.RIGHT.rotated(angle)
 	var side := dir.orthogonal()
-	var handle_end := dir * tile * 0.62
+	var handle_len := tile * 0.62
+	# Handle: ink outline blocks first, wood blocks on top.
+	var steps := int(handle_len / BLOCK) + 1
+	for i in range(steps):
+		_block(dir * float(i) * BLOCK, INK, BLOCK * 2.0)
+	for i in range(steps):
+		_block(dir * float(i) * BLOCK, WOOD_LIGHT if i % 3 == 0 else WOOD)
+	# Head: a slab across the handle, two striking faces on the sides.
 	var head_center := dir * tile * 0.86
-	# Handle.
-	draw_line(Vector2.ZERO, handle_end, INK, 13.0)
-	draw_line(Vector2.ZERO, handle_end, WOOD, 8.0)
-	draw_line(Vector2.ZERO, handle_end, WOOD_LIGHT, 2.5)
-	# Head: a block across the handle, its two striking faces on the sides.
-	var half_long := tile * 0.36
-	var half_thick := tile * 0.16
-	var corners := PackedVector2Array([
-		head_center + side * half_long + dir * half_thick,
-		head_center - side * half_long + dir * half_thick,
-		head_center - side * half_long - dir * half_thick,
-		head_center + side * half_long - dir * half_thick,
-	])
-	draw_colored_polygon(corners, STONE)
-	draw_polyline(PackedVector2Array([corners[0], corners[1], corners[2], corners[3], corners[0]]), INK, 3.0)
-	draw_line(corners[1] + side * 5.0 - dir * 4.0, corners[0] - side * 5.0 - dir * 4.0, STONE_LIGHT, 3.0)
+	for s in range(-2, 3):
+		for t in range(0, 2):
+			_block(head_center + side * float(s) * BLOCK + dir * float(t) * BLOCK, INK, BLOCK * 2.0)
+	for s in range(-2, 3):
+		for t in range(0, 2):
+			_block(head_center + side * float(s) * BLOCK + dir * float(t) * BLOCK, STONE_LIGHT if s < 0 else STONE)
 	# Pivot.
-	draw_circle(Vector2.ZERO, tile * 0.24, INK)
-	draw_circle(Vector2.ZERO, tile * 0.19, STONE)
-	draw_circle(Vector2.ZERO, tile * 0.07, INK)
+	_block(Vector2.ZERO, INK, BLOCK * 3.0)
+	_block(Vector2.ZERO, STONE, BLOCK * 2.0)
+	_block(Vector2.ZERO, INK)

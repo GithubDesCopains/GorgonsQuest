@@ -64,7 +64,7 @@ def make_level(level, spec):
     enemies = []
     patterns = [["right","right","left","left"],["down","down","up","up"],["right","down","left","up"]]
     for i, p in enumerate(enemy_cells):
-        enemies.append({"type":"noggle" if i % 2 == 0 else "birdie", "pos":list(p), "pattern":patterns[i % len(patterns)]})
+        enemies.append({"type":"noggle" if i % 2 == 0 else "wall_hugger", "pos":list(p), "pattern":patterns[i % len(patterns)]})
     return {
         "world":1, "level":level, "name":name, "time_limit":90,
         "player_start":player_start, "grid":terrain,

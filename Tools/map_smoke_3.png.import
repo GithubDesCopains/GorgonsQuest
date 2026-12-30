@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0vobnxjjsl80"
-path="res://.godot/imported/Kickle.png-3ae7afe3855a7d8390f22362f94b50f6.ctex"
+uid="uid://chp58l41rfhbj"
+path="res://.godot/imported/map_smoke_3.png-4f270817f15d4356bef7f2e05dc3ed83.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Kickle.png"
-dest_files=["res://.godot/imported/Kickle.png-3ae7afe3855a7d8390f22362f94b50f6.ctex"]
+source_file="res://Tools/map_smoke_3.png"
+dest_files=["res://.godot/imported/map_smoke_3.png-4f270817f15d4356bef7f2e05dc3ed83.ctex"]
 
 [params]
 

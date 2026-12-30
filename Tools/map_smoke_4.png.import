@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chilpots0kcug"
-path="res://.godot/imported/Water.png-b2e18ca3bc1ee31d8f0e6ddd4a76a170.ctex"
+uid="uid://byy8qiqbsm2xw"
+path="res://.godot/imported/map_smoke_4.png-a08358072dcd2090a8c806ec720ceacd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Water.png"
-dest_files=["res://.godot/imported/Water.png-b2e18ca3bc1ee31d8f0e6ddd4a76a170.ctex"]
+source_file="res://Tools/map_smoke_4.png"
+dest_files=["res://.godot/imported/map_smoke_4.png-a08358072dcd2090a8c806ec720ceacd.ctex"]
 
 [params]
 

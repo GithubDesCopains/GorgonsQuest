@@ -33,6 +33,9 @@ static func configure() -> void:
 	_add_button("ui_accept", JOY_BUTTON_A)
 	_add_button("ui_cancel", JOY_BUTTON_B)
 	_add_button("ui_cancel", JOY_BUTTON_START)
+	# Change of world on the overworld map: Page Up / Page Down already exist, the shoulder buttons join them.
+	_add_button("ui_page_up", JOY_BUTTON_LEFT_SHOULDER)
+	_add_button("ui_page_down", JOY_BUTTON_RIGHT_SHOULDER)
 	_add_button("ui_up", JOY_BUTTON_DPAD_UP)
 	_add_button("ui_down", JOY_BUTTON_DPAD_DOWN)
 	_add_button("ui_left", JOY_BUTTON_DPAD_LEFT)

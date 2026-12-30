@@ -1,42 +1,48 @@
 {
 	"world": 1,
 	"level": 19,
-	"name": "Garden S - Last Garden",
-	"source_note": "Easy recap before the boss: step on a vortex to cross to an island, push the dark block up one cell to bridge to the islet.",
-	"time_limit": 150,
-	"player_start": [8, 8],
+	"name": "Last Garden",
+	"source_note": "Two vortexes are shortcuts from the isle to the islets in the north, where the urns are one strait away; the urn in the middle needs a bridge from the isle. Without the vortexes the way is three more bridges.",
+	"time_limit": 260,
+	"player_start": [7, 10],
 	"grid": [
 		"~~~~~~~~~~~~~~~~",
+		"~~~~.~~.~~.~~~~~",
 		"~~~~~~~~~~~~~~~~",
 		"~~~...~..~...~~~",
 		"~~~...~..~...~~~",
-		"~~~...~..~...~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~..~~~~~~~",
 		"~~~~~~~~~~~~~~~~",
 		"~~~..........~~~",
 		"~~~..........~~~",
 		"~~~..........~~~",
 		"~~~..........~~~",
-		"~~~~~~~~~~~~~~~~",
-		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~"
 	],
-	"soul_urns": [[4, 3], [11, 3], [8, 2], [8, 9]],
+	"soul_urns": [[4, 1], [7, 1], [10, 1]],
 	"enemies": [],
 	"spawners": [
-		{"type": "noggle", "pos": [3, 9], "pattern": ["right", "left"], "interval": 5.2},
-		{"type": "noggle", "pos": [12, 9], "pattern": ["left", "right"], "interval": 5.2}
+		{"type": "noggle", "pos": [4, 9], "pattern": ["right", "left"], "interval": 5.2},
+		{"type": "noggle", "pos": [11, 9], "pattern": ["right", "left"], "interval": 5.2}
 	],
 	"springs": [],
 	"rotators": [],
 	"warps": [
-		{"pos": [4, 7], "pair_id": "A"}, {"pos": [4, 4], "pair_id": "A"},
-		{"pos": [11, 7], "pair_id": "B"}, {"pos": [11, 4], "pair_id": "B"}
+		{"pos": [4, 8], "pair_id": "A"},
+		{"pos": [4, 4], "pair_id": "A"},
+		{"pos": [11, 8], "pair_id": "B"},
+		{"pos": [11, 4], "pair_id": "B"}
 	],
 	"slippery_tiles": [],
 	"one_way_gates": [],
 	"conveyors": [],
-	"push_blocks": [[7, 6]],
-	"bonus_items": [{"kind": "ambrosia", "pos": [7, 3]}, {"kind": "gorgon_orb", "pos": [6, 9]}]
+	"push_blocks": [],
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
 }

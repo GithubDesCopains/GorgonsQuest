@@ -19,7 +19,12 @@ var pause_menu: CanvasLayer
 var border_art_script = preload("res://Scenes/level_border_art.gd")
 var border_art: Node2D
 const TILE_ART_SCRIPT = preload("res://Scenes/tile_art_layer.gd")
+const WorldTheme = preload("res://Scripts/world_theme.gd")
+const AMBIENT_FX = preload("res://Scenes/ambient_fx.gd")
 var tile_art: Node2D
+var ambient_fx: Node2D
+var world: int = 1                                  # world of the level on screen, for the look (world_theme.gd)
+var theme: Dictionary = WorldTheme.for_world(1)
 
 func _ready():
 	CONTROLLER_INPUT.configure()
@@ -64,6 +69,8 @@ func build_level_from_data(level_data: LevelData):
 	# Clear existing visuals
 	clear_level_visuals()
 
+	apply_world_theme(level_data.world_idx)
+
 	# The grid takes the size of this level (16x15 unless the level file says otherwise).
 	game_manager.grid_manager.resize(level_data.cols, level_data.rows)
 	# Side margins only frame a level that fits the screen; a level that scrolls fills the whole view.
@@ -81,6 +88,7 @@ func build_level_from_data(level_data: LevelData):
 	tile_art.name = "ProceduralTileArt"
 	tile_art.set_script(TILE_ART_SCRIPT)
 	tilemap.add_child(tile_art)
+	tile_art.set_world(world)
 	tile_art.set_layout(level_data.grid_layout)
 	
 	# Position player at start
@@ -140,6 +148,20 @@ func build_level_from_data(level_data: LevelData):
 	# Warp endpoints, boss and special tiles are spawned by GameManager after grid construction.
 	print("Level built: ", level_data.soul_urns.size(), " urns, ", level_data.enemies.size(), " enemies")
 
+func apply_world_theme(new_world: int) -> void:
+	"""Give the screen the look of a world: clear colour, side borders and the ambient effect over the board."""
+	world = new_world
+	theme = WorldTheme.for_world(world)
+	RenderingServer.set_default_clear_color(theme["bg"])
+	if is_instance_valid(border_art):
+		border_art.set_world(world)
+	if not is_instance_valid(ambient_fx):
+		ambient_fx = Node2D.new()
+		ambient_fx.name = "AmbientFX"
+		ambient_fx.set_script(AMBIENT_FX)
+		add_child(ambient_fx)
+	ambient_fx.set_world(world)
+
 func add_boss_arena_visuals(arena: Rect2i):
 	"""Tint arena wall cells red-marble to distinguish boss boundary."""
 	for x in range(arena.position.x, arena.end.x):
@@ -151,9 +173,9 @@ func add_boss_arena_visuals(arena: Rect2i):
 
 func _add_arena_tint(grid_pos: Vector2i):
 	var tint = ColorRect.new()
-	tint.size = Vector2(Constants.TILE_SIZE - 8, Constants.TILE_SIZE - 8)
-	tint.position = Vector2(Constants.PLAYFIELD_OFFSET_X + grid_pos.x * Constants.TILE_SIZE + 4, Constants.PLAYFIELD_OFFSET_Y + grid_pos.y * Constants.TILE_SIZE + 4)
-	tint.color = Color("#C493B4")
+	tint.size = Vector2(Constants.TILE_SIZE, Constants.TILE_SIZE)
+	tint.position = Vector2(Constants.PLAYFIELD_OFFSET_X + grid_pos.x * Constants.TILE_SIZE, Constants.PLAYFIELD_OFFSET_Y + grid_pos.y * Constants.TILE_SIZE)
+	tint.color = theme["arena"]
 	tint.z_index = Constants.LAYER_GROUND + 1
 	tilemap.add_child(tint)
 	all_tile_visuals.append(tint)
@@ -170,16 +192,10 @@ func get_boss_arena_entry(from_pos: Vector2i, attempted_pos: Vector2i, arena: Re
 	return from_pos
 
 func refresh_tile_visual(grid_pos: Vector2i, tile_type: int):
-	var tile_pos = Vector2(Constants.PLAYFIELD_OFFSET_X + grid_pos.x * Constants.TILE_SIZE + 1, Constants.PLAYFIELD_OFFSET_Y + grid_pos.y * Constants.TILE_SIZE + 1)
+	var tile_pos = Vector2(Constants.PLAYFIELD_OFFSET_X + grid_pos.x * Constants.TILE_SIZE, Constants.PLAYFIELD_OFFSET_Y + grid_pos.y * Constants.TILE_SIZE)
 	for visual in all_tile_visuals:
 		if is_instance_valid(visual) and visual.position == tile_pos and visual is ColorRect:
-			match tile_type:
-				Constants.TileType.GROUND, Constants.TileType.ICE:
-					visual.color = Constants.COLOR_GROUND
-				Constants.TileType.WALL:
-					visual.color = Constants.COLOR_WALL
-				_:
-					visual.color = Constants.COLOR_GROUND
+			visual.color = theme["wall"] if tile_type == Constants.TileType.WALL else theme["ground"]
 			return
 	create_tile_visual(grid_pos, tile_type)
 
@@ -202,39 +218,39 @@ func clear_level_visuals():
 func create_tile_visual(grid_pos: Vector2i, tile_type: int):
 	"""Create visual representation of a tile aligned with grid_to_world"""
 	var tile_pos = Vector2(
-		Constants.PLAYFIELD_OFFSET_X + grid_pos.x * Constants.TILE_SIZE + 1,
-		Constants.PLAYFIELD_OFFSET_Y + grid_pos.y * Constants.TILE_SIZE + 1
+		Constants.PLAYFIELD_OFFSET_X + grid_pos.x * Constants.TILE_SIZE,
+		Constants.PLAYFIELD_OFFSET_Y + grid_pos.y * Constants.TILE_SIZE
 	)
 	
 	var tile_visual = ColorRect.new()
-	tile_visual.size = Vector2(Constants.TILE_SIZE - 2, Constants.TILE_SIZE - 2)
+	tile_visual.size = Vector2(Constants.TILE_SIZE, Constants.TILE_SIZE)
 	tile_visual.position = tile_pos
 	tile_visual.z_index = Constants.LAYER_GROUND
 	
 	match tile_type:
 		Constants.TileType.WALL:
-			tile_visual.color = Constants.COLOR_WALL
+			tile_visual.color = theme["wall"]
 		Constants.TileType.STONE_BLOCK:
-			tile_visual.color = Color("#BDBDB4")  # Breakable pillar, grey stone
+			tile_visual.color = theme["block"]  # Breakable pillar
 		Constants.TileType.WATER:
-			tile_visual.color = Constants.COLOR_WATER
+			tile_visual.color = theme["water"]
 			water_tiles.append(tile_visual)
 		Constants.TileType.GROUND, Constants.TileType.ICE, Constants.TileType.SPRING, Constants.TileType.ROTATOR:
-			tile_visual.color = Constants.COLOR_GROUND
+			tile_visual.color = theme["ground"]
 		Constants.TileType.HOLE:
-			tile_visual.color = Color("#6BAAD0")
+			tile_visual.color = theme["water"]
 		Constants.TileType.PLAYER_ONLY:
-			tile_visual.color = Color("#C3ADE8")
+			tile_visual.color = theme["violet"]
 		Constants.TileType.SLIPPERY:
-			tile_visual.color = Color("#D2E9EF")
+			tile_visual.color = theme["ice"]
 		Constants.TileType.ONE_WAY:
-			tile_visual.color = Color("#DDBC7E")
+			tile_visual.color = theme["one_way"]
 			ground_tiles.append(tile_visual)
 		Constants.TileType.CONVEYOR:
-			tile_visual.color = Color("#BBAA8C")
+			tile_visual.color = theme["conveyor"]
 			ground_tiles.append(tile_visual)
 		_:
-			tile_visual.color = Constants.COLOR_GROUND
+			tile_visual.color = theme["ground"]
 	
 	tilemap.add_child(tile_visual)
 	all_tile_visuals.append(tile_visual)
@@ -242,14 +258,14 @@ func create_tile_visual(grid_pos: Vector2i, tile_type: int):
 func add_bridge_visual(grid_pos: Vector2i) -> ColorRect:
 	"""Add a bridge tile visual when a statue falls into water"""
 	var tile_pos = Vector2(
-		Constants.PLAYFIELD_OFFSET_X + grid_pos.x * Constants.TILE_SIZE + 1,
-		Constants.PLAYFIELD_OFFSET_Y + grid_pos.y * Constants.TILE_SIZE + 1
+		Constants.PLAYFIELD_OFFSET_X + grid_pos.x * Constants.TILE_SIZE,
+		Constants.PLAYFIELD_OFFSET_Y + grid_pos.y * Constants.TILE_SIZE
 	)
 	
 	var bridge_visual = ColorRect.new()
-	bridge_visual.size = Vector2(Constants.TILE_SIZE - 2, Constants.TILE_SIZE - 2)
+	bridge_visual.size = Vector2(Constants.TILE_SIZE, Constants.TILE_SIZE)
 	bridge_visual.position = tile_pos
-	bridge_visual.color = Color(0.6, 0.7, 0.8, 1.0)  # Lighter blue-gray for bridge
+	bridge_visual.color = theme["bridge"]
 	bridge_visual.z_index = Constants.LAYER_GROUND + 1
 	
 	tilemap.add_child(bridge_visual)

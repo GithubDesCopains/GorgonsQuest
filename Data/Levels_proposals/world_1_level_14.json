@@ -2,7 +2,7 @@
 	"world": 1,
 	"level": 14,
 	"name": "Garden N - Violet Gate",
-	"source_note": "Original proposal: violet tiles stop enemies, only the hero crosses them. A pusher patrols the channel and dissolves bridges.",
+	"source_note": "Original proposal: violet tiles stop enemies, only the hero crosses them. A pusher walks the island and shoves any statue within 4 cells.",
 	"time_limit": 150,
 	"player_start": [8, 7],
 	"grid": [
@@ -27,7 +27,7 @@
 	"spawners": [
 		{"type": "noggle", "pos": [4, 9], "pattern": ["right", "left"], "interval": 5.0},
 		{"type": "noggle", "pos": [11, 9], "pattern": ["left", "right"], "interval": 5.0},
-		{"type": "pusher", "pos": [12, 5], "pattern": ["left", "right"], "interval": 10.0}
+		{"type": "pusher", "pos": [7, 7], "pattern": ["left", "right"], "interval": 10.0}
 	],
 	"springs": [],
 	"rotators": [],

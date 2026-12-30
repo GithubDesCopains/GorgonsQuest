@@ -6,6 +6,7 @@ class_name DoorTile
 
 const INK := Color("1A1418")
 const SWITCH = preload("res://Scenes/switch_tile.gd")
+const PX := 6.0
 
 var grid_pos: Vector2i
 var direction: Vector2i = Vector2i.RIGHT
@@ -29,19 +30,23 @@ func set_open(value: bool) -> void:
 	is_open = value
 	queue_redraw()
 
+func _post(at: Vector2, color: Color) -> void:
+	draw_rect(Rect2(at - Vector2(PX, PX), Vector2(PX, PX) * 2.0), INK)
+	draw_rect(Rect2(at - Vector2(PX, PX) * 0.5, Vector2(PX, PX)), color)
+
 func _draw() -> void:
 	var color: Color = SWITCH.color_for(door_id)
 	# A door on a left/right edge is a vertical bar; on an up/down edge a horizontal one.
 	var along := Vector2.DOWN if direction.x != 0 else Vector2.RIGHT
-	var half := Constants.TILE_SIZE * 0.5 - 3.0
+	var half := Constants.TILE_SIZE * 0.5 - 6.0
 	if is_open:
 		for sign in [-1.0, 1.0]:
-			var post: Vector2 = along * half * sign
-			draw_circle(post, 7.0, INK)
-			draw_circle(post, 4.5, color)
+			_post(along * half * sign, color)
 		return
-	draw_line(-along * half, along * half, INK, 16.0, true)
-	draw_line(-along * half, along * half, color, 9.0, true)
+	var span := Vector2(PX * 2.0, half * 2.0 + PX * 2.0) if direction.x != 0 else Vector2(half * 2.0 + PX * 2.0, PX * 2.0)
+	draw_rect(Rect2(-span * 0.5, span), INK)
+	var bar := Vector2(PX, half * 2.0) if direction.x != 0 else Vector2(half * 2.0, PX)
+	draw_rect(Rect2(-bar * 0.5, bar), color)
 	for i in range(-2, 3):
 		var rivet: Vector2 = along * float(i) * half * 0.42
-		draw_circle(rivet, 2.5, INK)
+		draw_rect(Rect2(rivet - Vector2(PX, PX) * 0.25, Vector2(PX, PX) * 0.5), INK)

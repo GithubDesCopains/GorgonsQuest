@@ -8,16 +8,46 @@ func _ready():
 	move_speed = 150.0
 	wait_time = 0.5
 
+const CHASE_RANGE := 5   # the hero closer than this many cells (grid steps, no diagonals) is chased
+
 var heading := Vector2i.ZERO
 
+func _distance(a: Vector2i, b: Vector2i) -> int:
+	return absi(a.x - b.x) + absi(a.y - b.y)
+
+func chase_direction(hero_pos: Vector2i) -> Vector2i:
+	"""Step that brings the noggle closer to the hero, or ZERO when the hero is out of range or no open step gets closer
+	(then the usual straight walk applies). Keeping the heading wins ties.
+	ponytail: greedy, no path search, so a wall between them stalls the chase; add a small BFS if that matters."""
+	var here := _distance(current_grid_pos, hero_pos)
+	if here >= CHASE_RANGE:
+		return Vector2i.ZERO
+	var best := Vector2i.ZERO
+	var best_distance := here
+	var side := Vector2i(-heading.y, heading.x)
+	for dir in [heading, side, -side, -heading]:
+		if dir == Vector2i.ZERO or not _is_open(current_grid_pos + dir):
+			continue
+		var d := _distance(current_grid_pos + dir, hero_pos)
+		if d < best_distance:
+			best_distance = d
+			best = dir
+	return best
+
 func pick_direction() -> Vector2i:
-	"""Go straight. Blocked (wall, block, water edge, violet tile): quarter-turn first (side picked at random), half-turn only if both sides are blocked."""
+	"""Hero within CHASE_RANGE: head for him. Otherwise go straight. Blocked (wall, block, water edge, violet tile): quarter-turn first (side picked at random), half-turn only if both sides are blocked."""
 	if heading == Vector2i.ZERO:
 		heading = Vector2i.RIGHT
 		for dir in patrol_pattern:
 			if dir != Vector2i.ZERO:
 				heading = dir
 				break
+	var hero = get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+	if hero and hero.is_alive:
+		var chase := chase_direction(hero.current_grid_pos)
+		if chase != Vector2i.ZERO:
+			heading = chase
+			return chase
 	if _is_open(current_grid_pos + heading):
 		return heading
 	var side := Vector2i(-heading.y, heading.x)

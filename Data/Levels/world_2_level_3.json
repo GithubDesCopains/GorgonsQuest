@@ -25,7 +25,7 @@
 	"soul_urns": [[2, 2], [12, 2], [2, 10], [12, 10]],
 	"enemies": [],
 	"spawners": [
-		{"type": "birdie", "pos": [3, 11], "pattern": ["right", "left"], "interval": 8.0}
+		{"type": "noggle", "pos": [3, 11], "pattern": ["right", "left"], "interval": 8.0}
 	],
 	"springs": [],
 	"rotators": [],

@@ -31,12 +31,10 @@ func set_pressed(value: bool) -> void:
 
 func _draw() -> void:
 	var color := color_for(switch_id)
-	var half := Constants.TILE_SIZE * 0.5 - 12.0
-	var plate := Rect2(Vector2(-half, -half), Vector2(half * 2.0, half * 2.0))
-	draw_rect(plate.grow(4.0), INK)
-	draw_rect(plate, color.darkened(0.35) if pressed else color)
+	# 36 px plate (6 art pixels) inside a 6 px ink frame.
+	draw_rect(Rect2(Vector2(-24, -24), Vector2(48, 48)), INK)
+	draw_rect(Rect2(Vector2(-18, -18), Vector2(36, 36)), color.darkened(0.35) if pressed else color)
 	if pressed:
-		draw_rect(plate.grow(-8.0), color.lightened(0.4))     # glowing: the door is open
+		draw_rect(Rect2(Vector2(-6, -6), Vector2(12, 12)), color.lightened(0.4))   # glowing: the door is open
 	else:
-		draw_rect(Rect2(plate.position + Vector2(5, 5), Vector2(plate.size.x - 10.0, 7.0)), color.lightened(0.45))
-	draw_rect(plate, INK, false, 3.0)
+		draw_rect(Rect2(Vector2(-18, -18), Vector2(36, 6)), color.lightened(0.45))

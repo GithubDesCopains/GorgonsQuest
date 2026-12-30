@@ -1,43 +1,46 @@
 {
 	"world": 1,
 	"level": 9,
-	"name": "Garden I - Toll Gates",
-	"source_note": "Original proposal: one-way gates. Enter the walled chamber by the west gate, leave by the east gate.",
-	"time_limit": 130,
+	"name": "The Wall",
+	"source_note": "A wall of stone splits the island in two. Walk round it at the top or the bottom; each side sends two statues north over its own islet, one strait of one cell at a time.",
+	"time_limit": 220,
 	"player_start": [7, 12],
 	"grid": [
 		"~~~~~~~~~~~~~~~~",
+		"~~~.~~~~~~~~.~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~...~~~~~~...~~",
 		"~~~~~~~~~~~~~~~~",
 		"~~............~~",
-		"~~............~~",
-		"~~..########..~~",
-		"~~..#......#..~~",
-		"~~..#......#..~~",
-		"~~.........#..~~",
-		"~~..#.........~~",
-		"~~..#......#..~~",
-		"~~..########..~~",
-		"~~............~~",
+		"~~.....#......~~",
+		"~~.....#......~~",
+		"~~.....#......~~",
+		"~~.....#......~~",
+		"~~.....#......~~",
+		"~~.....#......~~",
 		"~~............~~",
 		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~"
 	],
-	"soul_urns": [[6, 6], [9, 6], [8, 9]],
+	"soul_urns": [[3, 1], [12, 1]],
 	"enemies": [],
 	"spawners": [
-		{"type": "noggle", "pos": [3, 3], "pattern": ["right", "left"], "interval": 5.0},
-		{"type": "noggle", "pos": [12, 11], "pattern": ["left", "right"], "interval": 5.0},
-		{"type": "noggle", "pos": [7, 8], "pattern": ["right", "left"], "interval": 6.0}
+		{"type": "noggle", "pos": [4, 6], "pattern": ["right", "left"], "interval": 5.2},
+		{"type": "noggle", "pos": [10, 6], "pattern": ["right", "left"], "interval": 5.2}
 	],
 	"springs": [],
 	"rotators": [],
 	"warps": [],
 	"slippery_tiles": [],
-	"one_way_gates": [
-		{"pos": [4, 7], "direction": "right"},
-		{"pos": [11, 8], "direction": "right"}
-	],
+	"one_way_gates": [],
 	"conveyors": [],
 	"push_blocks": [],
-	"bonus_items": [{"kind": "gorgon_orb", "pos": [9, 2]}, {"kind": "ambrosia", "pos": [2, 12]}]
+	"bonus_items": [
+		{"kind": "ambrosia", "pos": [2, 3]},
+		{"kind": "ambrosia", "pos": [13, 3]}
+	],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
 }

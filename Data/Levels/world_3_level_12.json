@@ -2,7 +2,7 @@
 	"world": 3,
 	"level": 12,
 	"name": "Eagle's Eyrie",
-	"source_note": "A birdie circles above the urn and never makes a statue. The vortex carries the block into the east room; the turning stone bends its slide north into the gap above column 10.",
+	"source_note": "A noggle circles above the urn and never makes a statue. The vortex carries the block into the east room; the turning stone bends its slide north into the gap above column 10.",
 	"time_limit": 190,
 	"player_start": [1, 9],
 	"grid": [
@@ -25,7 +25,7 @@
 	"soul_urns": [[10, 1]],
 	"enemies": [],
 	"spawners": [
-		{"type": "birdie", "pos": [13, 1], "pattern": ["right", "left"], "interval": 8.0}
+		{"type": "noggle", "pos": [13, 1], "pattern": ["right", "left"], "interval": 8.0}
 	],
 	"springs": [],
 	"rotators": [

@@ -236,7 +236,7 @@ level(10, "Hammer in the Clouds",
       ], springs=[((10, 6), "up")], hammers=[((4, 7), "right")])
 
 level(12, "Eagle's Eyrie",
-      "A birdie circles above the urn and never makes a statue. The vortex carries the block into the east room; the turning stone bends its slide north into the gap above column 10.",
+      "A pusher walks around the urn and shoves any statue near it. The vortex carries the block into the east room; the turning stone bends its slide north into the gap above column 10.",
       190, [
           "################",
           "#.........u..B.#",
@@ -296,7 +296,7 @@ level(14, "Eye of the Storm",
       ], rotators=[((6, 4), -1)], doors=[((7, 6), "right", "A")])
 
 level(15, "Fire on the Mountain",
-      "A flame beast and a birdie roam the foot of the mountain. The spring throws the block up column 11, two turning stones carry it west and north into the gap.",
+      "A flame beast and a pusher roam the foot of the mountain. The spring throws the block up column 11, two turning stones carry it west and north into the gap.",
       220, [
           "################",
           "#...u..........#",
@@ -336,7 +336,7 @@ level(16, "Storm Gate",
       ], springs=[((4, 8), "up")], doors=[((7, 6), "right", "A")], hammers=[((12, 6), "up")])
 
 level(17, "Olympian Relay",
-      "Two gaps, two blocks, two routes: the spring flings the first block up column 5; the second rides along row 12 to the turning stone and goes north up column 11. A birdie and a flame beast watch from the south.",
+      "Two gaps, two blocks, two routes: the spring flings the first block up column 5; the second rides along row 12 to the turning stone and goes north up column 11. A pusher and a flame beast watch from the south.",
       240, [
           "################",
           "#....u..#..u...#",

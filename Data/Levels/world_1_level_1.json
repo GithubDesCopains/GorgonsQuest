@@ -1,76 +1,45 @@
 {
-	"bonus_items": [],
-	"conveyors": [],
-	"enemies": [],
+	"world": 1,
+	"level": 1,
+	"name": "First Crossing",
+	"source_note": "Two straits of one cell with an islet between them. The first statue sinks in the first strait; the second slides over that bridge, across the islet, and sinks in the second one.",
+	"time_limit": 130,
+	"player_start": [8, 10],
 	"grid": [
 		"~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~.~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
 		"~~~~~~...~~~~~~~",
 		"~~~~~~~~~~~~~~~~",
-		"~~...........~~~",
-		"~.............~~",
+		"~~~~~.......~~~~",
+		"~~~~~.......~~~~",
+		"~~~~~.......~~~~",
+		"~~~~~.......~~~~",
+		"~~~~~.......~~~~",
+		"~~~~~.......~~~~",
 		"~~~~~~~~~~~~~~~~",
-		"~.............~~",
-		"~~...........~~~",
-		"~~~..#...#..~~~~",
-		"~~~~.......~~~~~",
-		"~~~~~.....~~~~~~",
-		"~~~~~~...~~~~~~~",
-		"~~~~~~~.~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~"
 	],
-	"level": 1,
-	"name": "Nouveau niveau",
-	"one_way_gates": [],
-	"player_start": [
-		7.0,
-		11.0
-	],
-	"push_blocks": [],
-	"rotators": [],
-	"slippery_tiles": [],
-	"soul_urns": [
-		[
-			6.0,
-			2.0
-		],
-		[
-			7.0,
-			2.0
-		],
-		[
-			8.0,
-			2.0
-		]
-	],
+	"soul_urns": [[7, 2]],
+	"enemies": [],
 	"spawners": [
-		{
-			"interval": 5.2,
-			"pattern": [
-				"right",
-				"left"
-			],
-			"pos": [
-				3.0,
-				9.0
-			],
-			"type": "noggle"
-		},
-		{
-			"interval": 5.2,
-			"pattern": [
-				"right",
-				"left"
-			],
-			"pos": [
-				11.0,
-				9.0
-			],
-			"type": "noggle"
-		}
+		{"type": "noggle", "pos": [6, 8], "pattern": ["right", "left"], "interval": 5.2}
 	],
 	"springs": [],
-	"time_limit": 90,
+	"rotators": [],
 	"warps": [],
-	"world": 1
+	"slippery_tiles": [],
+	"one_way_gates": [],
+	"conveyors": [],
+	"push_blocks": [],
+	"bonus_items": [
+		{"kind": "ambrosia", "pos": [6, 4]},
+		{"kind": "ambrosia", "pos": [8, 4]}
+	],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
 }

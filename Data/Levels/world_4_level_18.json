@@ -57,7 +57,7 @@
 		{"type": "noggle", "pos": [15, 17], "pattern": ["right", "left"], "interval": 5.2},
 		{"type": "noggle", "pos": [3, 19], "pattern": ["right", "left"], "interval": 5.2},
 		{"type": "noggle", "pos": [9, 23], "pattern": ["right", "left"], "interval": 5.2},
-		{"type": "birdie", "pos": [33, 23], "pattern": ["right", "left"], "interval": 8.0},
+		{"type": "noggle", "pos": [33, 23], "pattern": ["right", "left"], "interval": 8.0},
 		{"type": "jumper", "pos": [57, 29], "pattern": ["right", "left"], "interval": 8.0},
 		{"type": "flame_beast", "pos": [41, 33], "pattern": ["right", "left"], "interval": 10.0}
 	],

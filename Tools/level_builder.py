@@ -1,9 +1,9 @@
 """Builds level JSON files from ASCII maps (15 rows x 16 columns). Used by Tools/world2_maps.py.
 
 Map symbols (every symbol that is not terrain also leaves plain ground under it):
-    ~ water   # wall   . ground   i ice   b breakable pillar   : slippery floor
+    ~ water   # wall   . ground   i ice   b breakable pillar   : slippery floor   v violet tile (hero only)   o hole
     S hero start   u soul urn   k push block   / \\ mirror   1 2 3 switch plate (ids A B C)
-    n noggle (right/left)   N noggle (down/up)   B birdie (flies, never makes a statue)   j jumper   h wall hugger   d hades shadow   f flame beast
+    n noggle (right/left)   N noggle (down/up)   p pusher (shoves statues within 4 cells)   j jumper   h wall hugger (cannot be petrified)   d hades shadow   f flame beast
     > < ^ V conveyor belt   G ambrosia   O gorgon orb
 Doors, hammers, warps, springs, rotators (pos, +1/-1) and one-way gates (pos, dir) are passed as keyword lists because they sit on edges or need a partner.
 """
@@ -13,17 +13,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "Data" / "Levels"
 
-TERRAIN = set("~#.ib")
+TERRAIN = set("~#.ibvo")   # v violet tile (hero only), o hole (nobody walks on it)
 SPAWNERS = {
     "n": ("noggle", ["right", "left"], 5.2), "N": ("noggle", ["down", "up"], 5.2),
     "j": ("jumper", ["right", "left"], 8.0), "h": ("wall_hugger", ["right", "left"], 8.0),
-    "B": ("birdie", ["right", "left"], 8.0), "d": ("hades_shadow", ["right", "left"], 10.0), "f": ("flame_beast", ["right", "left"], 10.0),
+    "p": ("pusher", ["right", "left"], 8.0), "d": ("hades_shadow", ["right", "left"], 10.0), "f": ("flame_beast", ["right", "left"], 10.0),
 }
 BELTS = {">": "right", "<": "left", "^": "up", "V": "down"}
 PLATES = {"1": "A", "2": "B", "3": "C"}
 
 
-def build(world, number, name, note, time_limit, rows, doors=(), hammers=(), warps=(), springs=(), rotators=(), gates=()):
+def build(world, number, name, note, time_limit, rows, doors=(), hammers=(), warps=(), springs=(), rotators=(), gates=(), pillars=None, summons=None):
     cols = len(rows[0])
     assert 3 <= len(rows) <= 200 and 3 <= cols <= 200, f"level {number}: {len(rows)} rows x {cols} columns"
     doc = {"world": world, "level": number, "name": name, "source_note": note, "time_limit": time_limit,
@@ -34,6 +34,12 @@ def build(world, number, name, note, time_limit, rows, doors=(), hammers=(), war
            "mirrors": [], "switches": [],
            "doors": [{"pos": list(p), "direction": d, "id": i} for p, d, i in doors],
            "hammers": [{"pos": list(p), "direction": d} for p, d in hammers]}
+    # Solver-only hints, ignored by the game: pillars = {"max": N, "cells": [[x, y], ...]} lets the proof use the hero's
+    # stone pillar (Ctrl) on those cells; summons = N asks for the exact search with N statues (slow past 2).
+    if pillars:
+        doc["pillars"] = pillars
+    if summons:
+        doc["summons"] = summons
     for y, row in enumerate(rows):
         assert len(row) == cols, f"level {number} row {y} has {len(row)} columns, expected {cols}: {row!r}"
         grid_row = ""

@@ -4,9 +4,7 @@ extends RefCounted
 ## Structural errors are reported by LevelJsonLoader.validate_document(); this script only
 ## returns readable warnings about levels that load fine but are unlikely to play well.
 
-const ENEMY_TYPES := ["noggle", "birdie", "zapper", "pusher", "wall_hugger", "jumper", "hades_shadow", "flame_beast"]
-const WATER_ENEMIES := ["zapper", "pusher"]
-const FLYING_ENEMIES := ["birdie"]
+const ENEMY_TYPES := ["noggle", "pusher", "wall_hugger", "jumper", "hades_shadow", "flame_beast"]
 const BLOCKING_TILES := ["#", "~", "b", "o"]
 const HERO_ONLY_TILE := "v"
 const SPECIAL_LABELS := {
@@ -58,12 +56,7 @@ static func check(doc: Dictionary) -> Array[String]:
 				warnings.append("%s %s a un type inconnu : %s." % [kind, _label(enemy_pos), enemy_type])
 				continue
 			var tile := _tile_at(grid, enemy_pos)
-			if WATER_ENEMIES.has(enemy_type):
-				if tile != "~":
-					warnings.append("%s %s (%s) doit être placé dans l'eau." % [kind, _label(enemy_pos), enemy_type])
-			elif tile == "~" and FLYING_ENEMIES.has(enemy_type):
-				continue
-			elif _is_blocking(grid, enemy_pos):
+			if _is_blocking(grid, enemy_pos):
 				warnings.append("%s %s (%s) est sur une case infranchissable." % [kind, _label(enemy_pos), enemy_type])
 			elif tile == HERO_ONLY_TILE:
 				warnings.append("%s %s (%s) est sur une case violette réservée au héros." % [kind, _label(enemy_pos), enemy_type])

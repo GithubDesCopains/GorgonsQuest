@@ -4,11 +4,15 @@ extends CanvasLayer
 
 signal continue_pressed()
 signal restart_pressed()
+signal next_level_pressed()   # replayed level only: straight to the next level
+signal map_pressed()          # replayed level only: back to the world map
 
 @onready var panel: Panel
 @onready var title_label: Label
 @onready var message_label: Label
 @onready var continue_button: Button
+var next_level_button: Button
+var map_button: Button
 var score_summary_label: Label
 var record_label: Label
 var _summary: Dictionary = {}
@@ -98,6 +102,25 @@ func create_ui():
 	continue_button.add_theme_font_size_override("font_size", 24)
 	continue_button.pressed.connect(_on_continue_pressed)
 	button_hbox.add_child(continue_button)
+
+	# A level already cleared before offers a choice instead of "Continue".
+	next_level_button = Button.new()
+	next_level_button.name = "NextLevelButton"
+	next_level_button.text = "Niveau suivant"
+	next_level_button.custom_minimum_size = Vector2(240, 60)
+	next_level_button.add_theme_font_size_override("font_size", 24)
+	next_level_button.pressed.connect(_on_next_level_pressed)
+	next_level_button.visible = false
+	button_hbox.add_child(next_level_button)
+
+	map_button = Button.new()
+	map_button.name = "MapButton"
+	map_button.text = "Carte du monde"
+	map_button.custom_minimum_size = Vector2(240, 60)
+	map_button.add_theme_font_size_override("font_size", 24)
+	map_button.pressed.connect(_on_map_pressed)
+	map_button.visible = false
+	button_hbox.add_child(map_button)
 	
 	# Add bottom spacer
 	var bottom_spacer = Control.new()
@@ -114,7 +137,10 @@ func show_victory(summary: Dictionary = {}) -> void:
 			"time_bonus": 0, "level_points": 0, "total_score": 0,
 			"previous_best": 0, "is_new_record": false
 		}
+	if is_instance_valid(message_label):
+		message_label.text = SoulUrn.relic(int(_summary.get("world", 1)))["done"]
 	_update_score_text()
+	_show_buttons(bool(_summary.get("replay", false)), bool(_summary.get("has_next", true)))
 	show()
 	if is_inside_tree() and is_instance_valid(panel):
 		panel.modulate.a = 0.0
@@ -143,12 +169,32 @@ func _update_score_text() -> void:
 	var completion: int = int(_summary.get("completion_bonus", 0))
 	var time_left: int = int(_summary.get("time_remaining", 0))
 	var time_bonus: int = int(_summary.get("time_bonus", 0))
-	score_summary_label.text = "Points gagnés : %d\nUrnes : %d    Ennemis écrasés : %d (%d pts)\nBonus de fin : %d    Temps restant : %ds (+%d)\nScore niveau : %d\nScore cumulé : %d" % [earned, urn_points, squashed, squash_points, completion, time_left, time_bonus, int(_summary.get("level_points", 0)), _displayed_total]
+	var relics: String = SoulUrn.relic(int(_summary.get("world", 1)))["plural"]
+	score_summary_label.text = "Points gagnés : %d\n%s : %d    Ennemis écrasés : %d (%d pts)\nBonus de fin : %d    Temps restant : %ds (+%d)\nScore niveau : %d\nScore cumulé : %d" % [earned, relics, urn_points, squashed, squash_points, completion, time_left, time_bonus, int(_summary.get("level_points", 0)), _displayed_total]
 	if bool(_summary.get("is_new_record", false)):
 		record_label.text = "NOUVEAU RECORD PERSONNEL !"
 	else:
 		record_label.text = "Meilleur score : %d" % int(_summary.get("previous_best", 0))
 
+func _show_buttons(replay: bool, has_next: bool) -> void:
+	"""First clear: one Continue button. Replay: next level (when there is one) or the world map."""
+	if not is_instance_valid(continue_button):
+		return
+	continue_button.visible = not replay
+	next_level_button.visible = replay and has_next
+	map_button.visible = replay
+	if is_inside_tree():
+		var first: Button = continue_button if not replay else (next_level_button if has_next else map_button)
+		first.grab_focus()
+
 func _on_continue_pressed():
 	continue_pressed.emit()
+	queue_free()
+
+func _on_next_level_pressed():
+	next_level_pressed.emit()
+	queue_free()
+
+func _on_map_pressed():
+	map_pressed.emit()
 	queue_free()

@@ -151,6 +151,36 @@ func play_2_7() -> void:
 	await create_timer(0.5).timeout
 	say("souls %d/%d, level complete: %s" % [gm.souls_collected, gm.souls_required, str(gm.level_completion_started)])
 
+func make_statue(at: Vector2i):
+	"""A noggle petrified where it stands, as the gaze would leave it."""
+	var statue = await gm.spawn_enemy(at, [], "noggle")
+	for i in range(8):
+		await process_frame
+	statue.petrify()
+	return statue
+
+func play_1_1() -> void:
+	"""World 1 level 1: two straits of one cell with an islet between them, on column 7. The first statue sinks in (7,5);
+	the second slides over that bridge and the islet and sinks in (7,3); then the hero walks up to the urn at (7,2). The
+	statues are made on the spot (the gaze is tested elsewhere)."""
+	for spawner in gm.spawners:   # the level's own noggles would chase the hero while he works (and come back: the hole refills)
+		if is_instance_valid(spawner):
+			spawner.set_process(false)
+	for enemy in gm.enemies:
+		if is_instance_valid(enemy):
+			enemy.queue_free()
+	await walk("LU")                       # (8,10) -> (7,9), under column 7
+	await make_statue(Vector2i(7, 8))
+	await walk("U")                        # push: the statue slides up column 7 and sinks in (7,5)
+	await create_timer(1.5).timeout
+	say("after the first statue: (7,5)=%s (7,3)=%s   (tile 1 = water, 3 = ice bridge)" % [str(gm.grid_manager.get_tile(Vector2i(7, 5))), str(gm.grid_manager.get_tile(Vector2i(7, 3)))])
+	await make_statue(Vector2i(7, 7))      # the hero stands at (7,8), right behind it
+	await walk("U")                        # push: it slides over the bridge and the islet and sinks in (7,3)
+	await create_timer(1.5).timeout
+	say("after the second statue: (7,5)=%s (7,3)=%s" % [str(gm.grid_manager.get_tile(Vector2i(7, 5))), str(gm.grid_manager.get_tile(Vector2i(7, 3)))])
+	await walk("UUUUU")                    # (7,7) up column 7 to the urn at (7,2)
+	await create_timer(0.6).timeout
+
 func play_2_12_wrong_first() -> void:
 	"""The usual first attempt: the hero shoots at once, WITHOUT turning the mirror (it starts facing the wrong way)."""
 	await walk("DDDR")

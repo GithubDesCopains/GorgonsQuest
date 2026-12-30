@@ -156,18 +156,20 @@ func beam_points_local() -> PackedVector2Array:
 
 func _draw() -> void:
 	var points := beam_points_local()
-	var flicker := 0.85 + 0.15 * sin(age * 60.0)
-	# Soft glow, then the green beam, then a white-hot core, with a flare at the head.
-	if points.size() >= 2:
-		draw_polyline(points, BEAM_GLOW, 20.0 * flicker, true)
-		draw_polyline(points, BEAM_MID, 9.0, true)
-		draw_polyline(points, BEAM_CORE, 3.5, true)
-		for i in range(1, points.size() - 1):  # round the bends
-			draw_circle(points[i], 10.0 * flicker, BEAM_GLOW)
-			draw_circle(points[i], 4.5, BEAM_MID)
-			draw_circle(points[i], 1.75, BEAM_CORE)
-	draw_circle(Vector2.ZERO, 11.0 * flicker, BEAM_GLOW)
-	draw_circle(Vector2.ZERO, 5.0, BEAM_CORE)
+	# Pixel beam: square 6 px blocks along the path (mid green, white core every other block), blinking head.
+	var block := 6.0
+	for i in range(points.size() - 1):
+		var from: Vector2 = points[i]
+		var to: Vector2 = points[i + 1]
+		var steps := int(from.distance_to(to) / block) + 1
+		for s in range(steps):
+			var at := from.lerp(to, float(s) / float(steps))
+			at = (at / block).round() * block
+			draw_rect(Rect2(at - Vector2(block, block) * 1.0, Vector2(block, block) * 2.0), BEAM_GLOW)
+			draw_rect(Rect2(at - Vector2(block, block) * 0.5, Vector2(block, block)), BEAM_CORE if (s + i) % 2 == 0 else BEAM_MID)
+	var head_size := 18.0 if int(age * 20.0) % 2 == 0 else 12.0
+	draw_rect(Rect2(Vector2(-head_size, -head_size) * 0.5, Vector2(head_size, head_size)), BEAM_GLOW)
+	draw_rect(Rect2(Vector2(-3, -3), Vector2(6, 6)), BEAM_CORE)
 
 func check_boss_collision() -> bool:
 	if not is_inside_tree():

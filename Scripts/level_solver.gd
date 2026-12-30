@@ -13,12 +13,17 @@ class_name LevelSolver
 var COLS := Constants.GRID_COLS   # width of the level being solved: a cell is coded as y * COLS + x
 const DIRS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 const DIR_NAMES := ["R", "D", "L", "U"]
-const WALKING_ENEMIES := ["noggle", "wall_hugger", "jumper", "hades_shadow"]
+const WALKING_ENEMIES := ["noggle", "pusher", "jumper", "hades_shadow"]   # the wall hugger and the flame beast cannot be petrified
 const MAX_CHAIN := 60   # forced steps (ice, belts, springs) in a row
 const MAX_RAY := 80
 
+const NO_CELL := Vector2i(-9999, -9999)
+
 var max_nodes := 60000
 var max_summons := 1    # statues the exact search may conjure
+var max_pillars := 0           # pillars the hero may keep standing at once (0 = he never makes one)
+var pillar_cells: Array = []   # where he may make them: [x, y] pairs or Vector2i; empty = any legal cell (slow)
+var force_exact := false       # run the exact search even when the quick closure mode would do
 
 var gm: GridManager
 var player: Node
@@ -63,6 +68,8 @@ func solve(data: LevelData) -> Dictionary:
 	if urn_cells.is_empty():
 		return {"status": "solvable", "mode": "trivial", "actions": 0}
 	var simple: bool = data.push_blocks.is_empty() and data.mirrors.is_empty() and data.hammers.is_empty() and data.doors.is_empty()
+	# Pillars (and any level that must be solved exactly) need the exact search: the closure only knows one push per statue.
+	simple = simple and max_pillars == 0 and not force_exact
 	return _solve_closure() if simple else _solve_exact()
 
 # --- level -> real grid -----------------------------------------------------------------------
@@ -75,6 +82,10 @@ func _v(code: int) -> Vector2i:
 
 func _build(data: LevelData) -> void:
 	level = data
+	var cells: Array = []
+	for entry in pillar_cells:   # a level file stores them as [x, y]
+		cells.append(Vector2i(int(entry[0]), int(entry[1])) if entry is Array else entry)
+	pillar_cells = cells
 	gm = GridManager.new()
 	gm.resize(data.cols, data.rows)
 	COLS = data.cols
@@ -146,14 +157,14 @@ func _initial_state() -> Dictionary:
 	var hammers: Array = []
 	for pivot in hammer_pivots:
 		hammers.append(DIRS.find(gm.get_hammer_dir(pivot)))
-	return {"hero": level.player_start, "urns": _collect(level.player_start, 0), "blocks": blocks, "bridges": [], "mirrors": mirrors, "hammers": hammers, "summons": 0, "statues": []}
+	return {"hero": level.player_start, "urns": _collect(level.player_start, 0), "blocks": blocks, "bridges": [], "mirrors": mirrors, "hammers": hammers, "summons": 0, "statues": [], "pillars": []}
 
 func _collect(cell: Vector2i, mask: int) -> int:
 	var index := urn_cells.find(cell)
 	return mask | (1 << index) if index >= 0 else mask
 
 func _key(st: Dictionary) -> String:
-	return "%d,%d|%d|%s|%s|%s|%s|%s" % [st["hero"].x, st["hero"].y, st["urns"], st["blocks"], st["bridges"], st["mirrors"], st["hammers"], st["statues"]]
+	return "%d,%d|%d|%s|%s|%s|%s|%s|%s" % [st["hero"].x, st["hero"].y, st["urns"], st["blocks"], st["bridges"], st["mirrors"], st["hammers"], st["statues"], st["pillars"]]
 
 var _applied_bridges: Array = []
 
@@ -164,8 +175,11 @@ func _apply(st: Dictionary) -> void:
 		var cell := _v(code)
 		gm.grid_data[cell.y][cell.x] = base_grid[cell.y][cell.x]
 	_applied_bridges = (st["bridges"] as Array).duplicate()
+	_applied_bridges.append_array(st["pillars"])   # also restored to the base tile next time
 	for code in st["bridges"]:
 		gm.set_tile(_v(code), Constants.TileType.ICE)
+	for code in st["pillars"]:
+		gm.set_tile(_v(code), Constants.TileType.STONE_BLOCK)
 	gm.push_block_cells.clear()
 	for code in st["blocks"]:
 		gm.push_block_cells[_v(code)] = true
@@ -241,7 +255,7 @@ func _walk(st: Dictionary, from: Vector2i, dir: Vector2i, urns: int) -> Dictiona
 
 func _copy(st: Dictionary) -> Dictionary:
 	var out := st.duplicate()
-	for key in ["blocks", "bridges", "mirrors", "hammers", "statues"]:
+	for key in ["blocks", "bridges", "mirrors", "hammers", "statues", "pillars"]:
 		out[key] = (st[key] as Array).duplicate()
 	return out
 
@@ -383,7 +397,7 @@ var _zone_cache: Dictionary = {}
 func _walkers_can_reach(st: Dictionary, target: Vector2i) -> bool:
 	"""Could a walking enemy come to stand on target? The set of such cells depends only on the world (not on where the
 	hero is), so it is computed once per configuration."""
-	var key := "%s|%s|%s|%s|%s" % [st["blocks"], st["bridges"], st["mirrors"], st["hammers"], st["statues"]]
+	var key := "%s|%s|%s|%s|%s|%s" % [st["blocks"], st["bridges"], st["mirrors"], st["hammers"], st["statues"], st["pillars"]]
 	if not _zone_cache.has(key):
 		_zone_cache[key] = _walker_zone(st)
 	return _zone_cache[key].has(target)
@@ -470,11 +484,42 @@ func _worth_checking(st: Dictionary, cell: Vector2i) -> bool:
 	(an enemy can be made into a statue from anywhere in a straight line, so with walkers around every cell counts)."""
 	if st["summons"] < max_summons and not origin_cells.is_empty():
 		return true
+	if max_pillars > 0:
+		return true   # a pillar can be raised from any cell; pillar_cells keeps the branching small
 	for dir in DIRS:
 		var ahead := cell + dir
 		if gm.has_push_block(ahead) or gm.has_hammer(ahead) or _statue_at(st, ahead) or gm.has_mirror(ahead):
 			return true
 	return false
+
+func _pillar_options(st: Dictionary) -> Array:
+	"""The hero raises a pillar on the cell in front of him (Ctrl), as Player.create_stone_pillar does: plain ground or ice,
+	no spawner, mirror or hammer, nothing in the way. The pillar then stops a sliding block or statue like a wall, and the
+	gaze breaks it (that is a second action, not modelled: a level never needs it, the hero can walk round)."""
+	var out: Array = []
+	if max_pillars <= 0:
+		return out
+	var pillars: Array = st["pillars"]
+	for d in range(4):
+		var dir := DIRS[d]
+		var cell: Vector2i = st["hero"] + dir
+		if not gm.is_valid_grid_pos(cell) or pillars.has(_c(cell)):
+			continue
+		if not pillar_cells.is_empty() and not pillar_cells.has(cell):
+			continue
+		var tile := gm.get_tile(cell)
+		if tile != Constants.TileType.GROUND and tile != Constants.TileType.ICE:
+			continue
+		if gm.has_spawner(cell) or gm.has_mirror(cell) or gm.has_hammer(cell) or gm.has_push_block(cell) or _statue_at(st, cell) \
+				or gm.edge_blocked(st["hero"], cell) or urn_cells.has(cell):
+			continue
+		var made := _copy(st)
+		if pillars.size() >= max_pillars:
+			# Over the limit: the oldest pillar is the one the hero abandons (he may also break it). Modelled as a swap.
+			(made["pillars"] as Array).remove_at(0)
+		_sorted_add(made["pillars"], _c(cell))
+		out.append({"state": made, "label": "pillar %s at %d,%d" % [DIR_NAMES[d], cell.x, cell.y]})
+	return out
 
 func _changes(st: Dictionary) -> Array:
 	"""Actions that change the world, from the hero's current cell (walking is excluded: it is folded into _reach).
@@ -499,11 +544,11 @@ func _changes(st: Dictionary) -> Array:
 			label = "mirror " + DIR_NAMES[d]
 		if not pushed.is_empty():
 			out.append({"state": pushed, "label": label})
-	return out + _conjure(st)
+	return out + _conjure(st) + _pillar_options(st)
 
 func _world_key(st: Dictionary) -> String:
 	"""A configuration is the world without the hero's position (the hero can walk anywhere in his reach)."""
-	return "%s|%s|%s|%s|%s|%d|%d" % [st["blocks"], st["bridges"], st["mirrors"], st["hammers"], st["statues"], st["summons"], st["urns"]]
+	return "%s|%s|%s|%s|%s|%s|%d|%d" % [st["blocks"], st["bridges"], st["mirrors"], st["hammers"], st["statues"], st["pillars"], st["summons"], st["urns"]]
 
 func _path(parent: Dictionary, key: String) -> Array:
 	var labels: Array = []
@@ -529,13 +574,88 @@ func _solve_closure() -> Dictionary:
 		st["bridges"] = bridges.duplicate()
 		reach = _reach(st)
 		if _urns_reached(reach):
-			return {"status": "solvable", "mode": "closure", "bridges": bridges.size(), "rounds": rounds}
+			return {"status": "solvable", "mode": "closure", "bridges": bridges.size(), "needed": _needed_bridges(bridges), "rounds": rounds}
 		var added := _new_bridges(st, reach)
+		if added.is_empty() and max_pillars > 0:
+			added = _pillar_bridges(st, reach)   # nothing without a pillar: see what one stone pillar opens up
 		if added.is_empty():
 			break
 		for code in added:
 			_sorted_add(bridges, code)
 	return {"status": "unsolved", "mode": "closure", "reason": "no further bridge can be made", "bridges": bridges.size(), "unreached": _unreached(reach)}
+
+func _needed_bridges(bridges: Array) -> int:
+	"""How many bridges (statues sunk) the level takes. Two estimates, each an upper bound of the true minimum: the
+	shortest crossing (_crossing_bridges) and a pruning of the closure's bridges (_pruned_bridges). The smaller wins."""
+	return mini(_crossing_bridges(bridges), _pruned_bridges(bridges))
+
+func _crossing_bridges(bridges: Array) -> int:
+	"""Fewest water cells the hero has to bridge to walk to every urn: the nearest urn first, then the next nearest, reusing
+	the bridges already counted. Only cells the closure could bridge are allowed.
+	ponytail: walking only (no warps, springs or belts) and nearest-first, so it is not always the exact minimum; it falls
+	back to the closure's own count when an urn cannot be reached on foot. Add a real search if a level needs a tighter figure."""
+	_apply(_initial_state())
+	var allowed: Dictionary = {}
+	for code in bridges:
+		allowed[code] = true
+	var built: Dictionary = {}
+	var remaining: Array = urn_cells.duplicate()
+	var start := level.player_start
+	while not remaining.is_empty():
+		var dist: Dictionary = {start: 0}
+		var parent: Dictionary = {}
+		var layer: Array = [start]
+		var depth := 0
+		var hit := NO_CELL
+		while hit == NO_CELL and not layer.is_empty():
+			var next_layer: Array = []
+			while not layer.is_empty() and hit == NO_CELL:
+				var cell: Vector2i = layer.pop_back()
+				if dist[cell] != depth:
+					continue   # reached again more cheaply since it was queued
+				if remaining.has(cell):
+					hit = cell
+					break
+				for dir in DIRS:
+					var next := cell + dir
+					if not gm.is_valid_grid_pos(next):
+						continue
+					var cost := 0
+					if gm.get_tile(next) == Constants.TileType.WATER:
+						if not allowed.has(_c(next)):
+							continue
+						cost = 0 if built.has(_c(next)) else 1
+					elif not gm.is_walkable(next):
+						continue
+					if dist.get(next, 1 << 30) <= depth + cost:
+						continue
+					dist[next] = depth + cost
+					parent[next] = cell
+					(layer if cost == 0 else next_layer).append(next)
+			depth += 1
+			layer = next_layer
+		if hit == NO_CELL:
+			return bridges.size()
+		remaining.erase(hit)
+		var at := hit
+		while at != start:
+			if gm.get_tile(at) == Constants.TileType.WATER:
+				built[_c(at)] = true
+			at = parent[at]
+	return built.size()
+
+func _pruned_bridges(bridges: Array) -> int:
+	"""Drop each bridge whose absence still leaves every urn reachable (a bridge another one rests on stays). The result
+	depends on the order the cells are tried, so it can leave a longer route than the shortest."""
+	var kept: Array = bridges.duplicate()
+	for code in bridges:
+		var without: Array = kept.duplicate()
+		without.erase(code)
+		var st := _initial_state()
+		st["bridges"] = without
+		if _urns_reached(_reach(st)):
+			kept = without
+	return kept.size()
 
 func _reach(st: Dictionary) -> Dictionary:
 	"""Every (cell, urn mask) the hero can reach without making statues."""
@@ -573,6 +693,32 @@ func _unreached(reach: Dictionary) -> Array:
 		if mask & (1 << i) == 0:
 			missing.append("%d,%d" % [urn_cells[i].x, urn_cells[i].y])
 	return missing
+
+func _pillar_bridges(st: Dictionary, reach: Dictionary) -> Array:
+	"""Water cells a statue could be slid into when the hero may raise pillars (max_pillars > 0). A statue is made on a
+	cell the gaze crosses, then pushed; a pillar on its path stops it before the water, a second push from the statue's new
+	cell sends it on into the water. Only the cells listed in pillar_cells are tried, so the search stays small."""
+	var found: Array = []
+	if max_pillars <= 0 or pillar_cells.is_empty():
+		return found
+	for pillar in pillar_cells:
+		var pillar_code := _c(pillar)
+		if (st["pillars"] as Array).has(pillar_code):
+			continue
+		var with_pillar := _copy(st)
+		_sorted_add(with_pillar["pillars"], pillar_code)
+		var reach_with := _reach_with_pillar(with_pillar)
+		for cell in _new_bridges(with_pillar, reach_with):
+			_sorted_add(found, cell)
+	return found
+
+func _reach_with_pillar(st: Dictionary) -> Dictionary:
+	"""The hero's reach with a pillar standing. He raises it from a neighbouring cell, so it must itself be reachable."""
+	_apply(st)
+	var reach := _reach(st)
+	for pillar_code in st["pillars"]:
+		reach.erase(_v(pillar_code))
+	return reach
 
 func _new_bridges(st: Dictionary, reach: Dictionary) -> Array:
 	"""Water cells a statue could be slid into. The hero reaches a cell, gazes along a line at a place a walker can stand,

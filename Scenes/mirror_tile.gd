@@ -9,6 +9,7 @@ const MARBLE := Color("E3D6B4")
 const MARBLE_SHADE := Color("BFAE86")
 const GLASS := Color("BFE8F2")
 const GLASS_SHINE := Color("F5FDFF")
+const PX := 6.0
 
 var grid_pos: Vector2i
 var orientation: String = "slash"
@@ -40,12 +41,18 @@ func pane_ends() -> Array[Vector2]:
 	return [Vector2(-h, h), Vector2(h, -h)]
 
 func _draw() -> void:
-	var half := Constants.TILE_SIZE * 0.5 - 6.0
-	var rect := Rect2(Vector2(-half, -half), Vector2(half * 2.0, half * 2.0))
-	draw_rect(rect, MARBLE)
-	draw_rect(Rect2(rect.position + Vector2(0, rect.size.y * 0.72), Vector2(rect.size.x, rect.size.y * 0.28)), MARBLE_SHADE)
-	draw_rect(rect, INK, false, 3.5)
-	var ends := pane_ends()
-	draw_line(ends[0], ends[1], INK, 15.0, true)       # black outline
-	draw_line(ends[0], ends[1], GLASS, 9.0, true)      # glass
-	draw_line(ends[0] + (ends[1] - ends[0]) * 0.18, ends[0] + (ends[1] - ends[0]) * 0.55, GLASS_SHINE, 3.0, true)
+	# Pedestal: ink frame, marble face, darker base, all on the 6 px grid.
+	draw_rect(Rect2(Vector2(-30, -30), Vector2(60, 60)), INK)
+	draw_rect(Rect2(Vector2(-24, -24), Vector2(48, 48)), MARBLE)
+	draw_rect(Rect2(Vector2(-24, 12), Vector2(48, 12)), MARBLE_SHADE)
+	# Glass pane as a diagonal staircase of 6 px squares, three wide.
+	var slope := -1.0 if orientation == "backslash" else 1.0
+	for i in range(-3, 4):
+		var at := Vector2(i * PX, -i * PX * slope)
+		draw_rect(Rect2(at + Vector2(-PX * 1.5, -PX * 1.5), Vector2(PX * 3.0, PX * 3.0)), INK)
+	for i in range(-3, 4):
+		var at := Vector2(i * PX, -i * PX * slope)
+		draw_rect(Rect2(at + Vector2(-PX * 0.5, -PX * 0.5), Vector2(PX, PX)), GLASS)
+	# Shine on the upper-left end of the pane.
+	var shine := Vector2(-PX * 2.0, PX * 2.0 * slope)
+	draw_rect(Rect2(shine + Vector2(-PX * 0.5, -PX * 0.5), Vector2(PX, PX)), GLASS_SHINE)

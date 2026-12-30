@@ -97,7 +97,7 @@ def pick_gates(grid, path, count):
 
 
 def make_level(number, name, note, w, h, seed, gates, spawners, extras=(), warps=0):
-    """One maze level. extras are enemy symbols for level_builder ('B' birdie, 'j' jumper, 'h' hugger, 'd' shadow, 'f' flame).
+    """One maze level. extras are enemy symbols for level_builder ('p' pusher, 'j' jumper, 'h' hugger, 'd' shadow, 'f' flame).
     Some seeds give a maze the rules cannot fill (no room for every gate, urn or spawner): the next seeds are tried, so
     the result is still fixed for a given call, only the seed that worked can be higher than the one asked for."""
     last = None

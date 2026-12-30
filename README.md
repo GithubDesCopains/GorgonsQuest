@@ -121,7 +121,7 @@ kickle-cubicle/
 - Stone Gray: `#A9A9A9`
 
 ### Gameplay (from Original):
-- Collect all soul urns to complete level
+- Collect every relic to complete a level (an offering to the gods in world 1, a captive soul in world 2, a thunderbolt shard in world 3, Ariadne's thread in world 4; `soul_urns` in the level files)
 - Petrify enemies → push statues → create bridges over water
 - Create stone pillars to block/redirect
 - 4 worlds × ~N levels + 30 special levels

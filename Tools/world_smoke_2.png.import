@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cdg5mn0y6o2we"
-path="res://.godot/imported/NES - Kickle Cubicle - Playable Characters - Kickle.png-7abc77468c0350d2f2370215685f1ce9.ctex"
+uid="uid://d3xqkyrbddhl1"
+path="res://.godot/imported/world_smoke_2.png-40a2242bba574ffc7b5f72ba006e8d83.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/NES - Kickle Cubicle - Playable Characters - Kickle.png"
-dest_files=["res://.godot/imported/NES - Kickle Cubicle - Playable Characters - Kickle.png-7abc77468c0350d2f2370215685f1ce9.ctex"]
+source_file="res://Tools/world_smoke_2.png"
+dest_files=["res://.godot/imported/world_smoke_2.png-40a2242bba574ffc7b5f72ba006e8d83.ctex"]
 
 [params]
 

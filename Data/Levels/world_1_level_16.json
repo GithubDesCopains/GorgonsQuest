@@ -1,32 +1,32 @@
 {
 	"world": 1,
 	"level": 16,
-	"name": "Garden P - Stepping Stones",
-	"source_note": "Easy recap: three islands in a row. Petrify a noggle and push its statue into the water to bridge each channel.",
-	"time_limit": 120,
-	"player_start": [7, 10],
+	"name": "Stepping Stones",
+	"source_note": "Three islets in a chain to the north, two more beyond them: five bridges. The isle is small, so the statues have to be made on the islets in turn.",
+	"time_limit": 300,
+	"player_start": [8, 9],
 	"grid": [
 		"~~~~~~~~~~~~~~~~",
+		"~~~~.~~~~~.~~~~~",
 		"~~~~~~~~~~~~~~~~",
-		"~~~~...~~...~~~~",
-		"~~~~...~~...~~~~",
+		"~~~~..~~~~..~~~~",
 		"~~~~~~~~~~~~~~~~",
-		"~~~~~......~~~~~",
-		"~~~~~......~~~~~",
+		"~~~~..~~..~~~~~~",
 		"~~~~~~~~~~~~~~~~",
 		"~~~~........~~~~",
 		"~~~..........~~~",
 		"~~~..........~~~",
 		"~~~~........~~~~",
+		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~"
 	],
-	"soul_urns": [[5, 2], [10, 2], [8, 6]],
+	"soul_urns": [[4, 1], [10, 1]],
 	"enemies": [],
 	"spawners": [
-		{"type": "noggle", "pos": [4, 9], "pattern": ["right", "left"], "interval": 5.2},
-		{"type": "noggle", "pos": [11, 9], "pattern": ["left", "right"], "interval": 5.2}
+		{"type": "noggle", "pos": [5, 8], "pattern": ["right", "left"], "interval": 5.2},
+		{"type": "noggle", "pos": [10, 8], "pattern": ["right", "left"], "interval": 5.2}
 	],
 	"springs": [],
 	"rotators": [],
@@ -35,5 +35,9 @@
 	"one_way_gates": [],
 	"conveyors": [],
 	"push_blocks": [],
-	"bonus_items": [{"kind": "ambrosia", "pos": [6, 5]}, {"kind": "ambrosia", "pos": [9, 3]}]
+	"bonus_items": [],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
 }

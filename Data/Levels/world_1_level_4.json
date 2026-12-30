@@ -1,32 +1,32 @@
 {
 	"world": 1,
 	"level": 4,
-	"name": "Garden D - Narrow Channel",
-	"source_note": "Original proposal: first bridge. Push a statue north across the one-cell channel.",
-	"time_limit": 120,
-	"player_start": [8, 10],
+	"name": "Stepping Stones",
+	"source_note": "Two straits in a row to the urn on the left (the first islet carries a bonus), and one strait to the urn on the right.",
+	"time_limit": 200,
+	"player_start": [7, 11],
 	"grid": [
 		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~",
-		"~~~~~......~~~~~",
-		"~~~~~......~~~~~",
-		"~~~~~......~~~~~",
 		"~~~~~~~~~~~~~~~~",
-		"~~~~........~~~~",
-		"~~~..........~~~",
-		"~~~..........~~~",
-		"~~~..........~~~",
-		"~~~~........~~~~",
-		"~~~~~......~~~~~",
+		"~~...~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~",
+		"~~...~~~~~~~.~~~",
+		"~~~~~~~~~~~~~~~~",
+		"~~............~~",
+		"~~............~~",
+		"~~............~~",
+		"~~............~~",
+		"~~............~~",
+		"~~............~~",
 		"~~~~~~~~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~"
 	],
-	"soul_urns": [[6, 3], [8, 3], [10, 3]],
+	"soul_urns": [[2, 3], [12, 5]],
 	"enemies": [],
 	"spawners": [
-		{"type": "noggle", "pos": [4, 8], "pattern": ["right", "left"], "interval": 5.0},
-		{"type": "noggle", "pos": [11, 8], "pattern": ["left", "right"], "interval": 5.0}
+		{"type": "noggle", "pos": [5, 9], "pattern": ["right", "left"], "interval": 5.2},
+		{"type": "noggle", "pos": [10, 9], "pattern": ["right", "left"], "interval": 5.2}
 	],
 	"springs": [],
 	"rotators": [],
@@ -35,5 +35,11 @@
 	"one_way_gates": [],
 	"conveyors": [],
 	"push_blocks": [],
-	"bonus_items": [{"kind": "ambrosia", "pos": [8, 2]}]
+	"bonus_items": [
+		{"kind": "ambrosia", "pos": [2, 5]}
+	],
+	"mirrors": [],
+	"switches": [],
+	"doors": [],
+	"hammers": []
 }

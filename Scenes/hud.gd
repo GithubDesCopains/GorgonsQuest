@@ -10,6 +10,8 @@ extends CanvasLayer
 
 var game_manager: Node
 var hint_box: VBoxContainer
+var _relic_world: int = 1         # world whose relic the counter names (soul_urn.gd, RELICS)
+var _souls := Vector2i.ZERO       # collected, total: kept to rewrite the counter when the world changes
 const HINT_SECONDS := 14.0
 
 func _ready():
@@ -33,8 +35,8 @@ func _ready():
 		
 		# Initial update
 		update_lives(game_manager.current_lives)
+		update_level(game_manager.current_world, game_manager.current_level)   # first: it names the relic counted next
 		update_souls(game_manager.souls_collected, game_manager.souls_required)
-		update_level(game_manager.current_world, game_manager.current_level)
 		if "score" in game_manager:
 			update_score(game_manager.score)
 		if "time_remaining" in game_manager:
@@ -81,10 +83,7 @@ func create_ui():
 	souls_hbox.name = "SoulsHBox"
 	left_vbox.add_child(souls_hbox)
 	
-	var souls_icon = create_label("✨", 26)
-	souls_hbox.add_child(souls_icon)
-	
-	souls_label = create_label("0/5", 26)
+	souls_label = create_label("Offrandes 0/5", 26)
 	souls_label.name = "SoulsLabel"
 	souls_hbox.add_child(souls_label)
 	
@@ -150,8 +149,9 @@ func update_lives(lives: int):
 			tween.tween_property(lives_label, "modulate", Color.WHITE, 0.2)
 
 func update_souls(collected: int, total: int):
+	_souls = Vector2i(collected, total)
 	if souls_label:
-		souls_label.text = str(collected) + "/" + str(total)
+		souls_label.text = "%s %d/%d" % [SoulUrn.relic(_relic_world)["plural"], collected, total]
 		var tween = create_tween()
 		tween.tween_property(souls_label, "scale", Vector2(1.3, 1.3), 0.15)
 		tween.tween_property(souls_label, "scale", Vector2.ONE, 0.15)
@@ -159,6 +159,10 @@ func update_souls(collected: int, total: int):
 func update_level(world: int, level: int):
 	if level_label:
 		level_label.text = "World " + str(world) + " - Level " + str(level)
+	if world != _relic_world:   # a new world changes what the counter counts
+		_relic_world = world
+		if souls_label:
+			souls_label.text = "%s %d/%d" % [SoulUrn.relic(_relic_world)["plural"], _souls.x, _souls.y]
 
 func show_hints(lines: Array) -> void:
 	"""Controls this level needs, at the bottom of the screen for a while (a new level replaces the previous ones)."""

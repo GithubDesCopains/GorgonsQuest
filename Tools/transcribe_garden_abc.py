@@ -61,7 +61,7 @@ save(2, "Garden Land B - Twin Reefs",
      [
          {"type":"noggle","pos":[3,6],"pattern":["down","down","up","up"]},
          {"type":"noggle","pos":[12,6],"pattern":["down","down","up","up"]},
-         {"type":"birdie","pos":[4,9],"pattern":["right","up","left","down"]},
+         {"type":"noggle","pos":[4,9],"pattern":["right","up","left","down"]},
          {"type":"noggle","pos":[11,9],"pattern":["left","down","right","up"]},
      ], 105)
 
@@ -73,8 +73,7 @@ save(3, "Garden Land C - Frozen Blossom",
      [[3,7],[5,6],[7,4],[8,4],[10,6],[12,7]],
      [
          {"type":"noggle","pos":[4,7],"pattern":["right","left"]},
-         {"type":"birdie","pos":[11,7],"pattern":["left","right"]},
-         {"type":"zapper","pos":[8,12],"pattern":["left","right"]},
+         {"type":"noggle","pos":[11,7],"pattern":["left","right"]},
      ], 120)
 
 print("Wrote modified Garden Land levels 1-3 as valid 16x15 JSON maps.")

@@ -5,8 +5,36 @@ class_name BonusItem
 ## ambrosia   : pale ice crystal worth points.
 ## gorgon_orb : violet "P" orb that turns every living enemy into stone.
 
+const PixelArt = preload("res://Scripts/pixel_art.gd")
+
 const KINDS := ["ambrosia", "gorgon_orb"]
 const AMBROSIA_POINTS := 500
+
+const CRYSTAL := [
+	"....II....",
+	"...IWWI...",
+	"..IWCWCI..",
+	".IWCCWCCI.",
+	"IWCCCWCCCI",
+	"ICCCCWCCDI",
+	".ICCCWCDI.",
+	"..ICCWDI..",
+	"...ICDI...",
+	"....II....",
+]
+const ORB := [
+	"...IIIIII...",
+	"..IVVVVVVI..",
+	".IVWWVVVVVI.",
+	"IVWWVPPPPVVI",
+	"IVVVVPVVPVVI",
+	"IVVVVPPPPVVI",
+	"IVVVVPVVVVVI",
+	"IVVVVPVVVVVI",
+	".IVVVVVVVVI.",
+	"..IDVVVVDI..",
+	"...IIIIII...",
+]
 
 var grid_pos: Vector2i
 var kind: String = "ambrosia"
@@ -24,8 +52,11 @@ func initialize(pos: Vector2i, item_kind: String, grid: GridManager) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	# Pixel bob in two steps; redraw only when the step flips.
+	var old_step := int(_time * 3.0)
 	_time += delta
-	queue_redraw()
+	if int(_time * 3.0) != old_step:
+		queue_redraw()
 
 func collect() -> void:
 	if collected:
@@ -41,18 +72,9 @@ func collect() -> void:
 	tween.chain().tween_callback(queue_free)
 
 func _draw() -> void:
-	var pulse := 1.0 + sin(_time * 4.0) * 0.07
+	var bob := -PixelArt.PX if int(_time * 3.0) % 2 == 0 else 0.0
+	var at := Vector2(0, bob)
 	if kind == "gorgon_orb":
-		draw_circle(Vector2.ZERO, 27.0 * pulse, Color("4B2A7A"))
-		draw_circle(Vector2.ZERO, 21.0 * pulse, Color("8F5FD0"))
-		draw_circle(Vector2(-7, -8), 6.0, Color(1, 1, 1, 0.45))
-		var font := ThemeDB.fallback_font
-		var text_size := font.get_string_size("P", HORIZONTAL_ALIGNMENT_LEFT, -1, 30)
-		draw_string(font, Vector2(-text_size.x * 0.5, text_size.y * 0.3), "P", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color.WHITE)
+		PixelArt.draw(self, ORB, {"I": Color("2A1648"), "V": Color("8F5FD0"), "D": Color("4B2A7A"), "W": Color("D8C2F5"), "P": Color.WHITE}, at)
 	else:
-		var r := 27.0 * pulse
-		var crystal := PackedVector2Array([Vector2(0, -r), Vector2(r * 0.7, 0), Vector2(0, r), Vector2(-r * 0.7, 0)])
-		draw_colored_polygon(crystal, Color("BDE8F2"))
-		draw_polyline(PackedVector2Array([crystal[0], crystal[1], crystal[2], crystal[3], crystal[0]]), Color("5FA3BA"), 2.5)
-		draw_line(Vector2(0, -r), Vector2(0, r), Color("E8F8FC"), 1.5)
-		draw_line(Vector2(-r * 0.7, 0), Vector2(r * 0.7, 0), Color("E8F8FC"), 1.5)
+		PixelArt.draw(self, CRYSTAL, {"I": Color("5FA3BA"), "C": Color("BDE8F2"), "W": Color("F5FDFF"), "D": Color("8CC6D6")}, at)

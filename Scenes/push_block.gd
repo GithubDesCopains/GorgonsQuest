@@ -4,7 +4,23 @@ class_name PushBlock
 ## Dark-blue pushable block. It slides like a petrified statue and,
 ## when it enters water, sinks and leaves a bridge behind.
 
+const PixelArt = preload("res://Scripts/pixel_art.gd")
+
 const SLIDE_SECONDS_PER_TILE := 0.12
+const SPRITE := [
+	"IIIIIIIIIIII",
+	"IHHHHHHHHHDI",
+	"IHBBBBBBBBDI",
+	"IHBBBBBBBBDI",
+	"IHBBBBBBBBDI",
+	"IHBBBBBBBBDI",
+	"IHBBBBBBBBDI",
+	"IHBBBBBBBBDI",
+	"IHBBBBBBBBDI",
+	"IHBBBBBBBBDI",
+	"IDDDDDDDDDDI",
+	"IIIIIIIIIIII",
+]
 
 var grid_pos: Vector2i
 var grid_manager: GridManager
@@ -68,10 +84,4 @@ func _become_bridge() -> void:
 	queue_free()
 
 func _draw() -> void:
-	var half := Constants.TILE_SIZE * 0.5 - 7.0
-	var rect := Rect2(Vector2(-half, -half), Vector2(half * 2.0, half * 2.0))
-	draw_rect(rect, Color("2F4B73"))
-	draw_rect(rect.grow(-7.0), Color("3F6291"))
-	draw_rect(rect, Color("1E3250"), false, 3.0)
-	draw_line(rect.position + Vector2(9, 11), rect.position + Vector2(rect.size.x - 9, 11), Color("7FA3D0"), 2.0)
-	draw_line(rect.position + Vector2(11, 11), rect.position + Vector2(11, rect.size.y - 11), Color("7FA3D0"), 2.0)
+	PixelArt.draw(self, SPRITE, {"I": Color("1E3250"), "B": Color("3F6291"), "H": Color("7FA3D0"), "D": Color("2F4B73")}, Vector2.ZERO, 5.0)

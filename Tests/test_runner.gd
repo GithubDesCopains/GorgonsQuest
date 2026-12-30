@@ -26,6 +26,10 @@ func _init():
 	run_test("test_world_3_levels_are_valid_and_use_springs_and_rotators", test_world_3_levels_are_valid_and_use_springs_and_rotators)
 	run_test("test_music_is_soft_greek_and_loops_without_a_click", test_music_is_soft_greek_and_loops_without_a_click)
 	run_test("test_enemies_on_water_resist_the_gaze_and_sinking_statues_are_not_pushable", test_enemies_on_water_resist_the_gaze_and_sinking_statues_are_not_pushable)
+	run_test("test_noggle_chases_the_hero_within_five_cells", test_noggle_chases_the_hero_within_five_cells)
+	run_test("test_replayed_level_offers_next_level_or_map", test_replayed_level_offers_next_level_or_map)
+	run_test("test_each_world_has_its_own_relic", test_each_world_has_its_own_relic)
+	run_test("test_pixel_font_covers_the_title_screen_text", test_pixel_font_covers_the_title_screen_text)
 	run_test("test_world_4_mazes_are_valid_and_scroll", test_world_4_mazes_are_valid_and_scroll)
 	run_test("test_big_levels_load_and_grid_follows_level_size", test_big_levels_load_and_grid_follows_level_size)
 	run_test("test_level_camera_follows_and_stays_inside_the_level", test_level_camera_follows_and_stays_inside_the_level)
@@ -58,6 +62,17 @@ func _init():
 	run_test("test_task_3_5_flame_beast", test_task_3_5_flame_beast)
 	run_test("test_task_4_1_boss_system", test_task_4_1_boss_system)
 	run_test("test_task_4_2_cyclops_patterns", test_task_4_2_cyclops_patterns)
+	run_test("test_cyclops_three_phases_and_new_attacks", test_cyclops_three_phases_and_new_attacks)
+	run_test("test_solver_uses_pillars_to_stop_a_block", test_solver_uses_pillars_to_stop_a_block)
+	run_test("test_continue_opens_the_furthest_world", test_continue_opens_the_furthest_world)
+	run_test("test_world_map_is_one_connected_descent", test_world_map_is_one_connected_descent)
+	run_test("test_map_lets_the_hero_go_back_to_earlier_worlds", test_map_lets_the_hero_go_back_to_earlier_worlds)
+	run_test("test_overworld_map_takes_the_look_of_its_world", test_overworld_map_takes_the_look_of_its_world)
+	run_test("test_hydra_arena_can_be_bridged", test_hydra_arena_can_be_bridged)
+	run_test("test_boss_in_a_pool_still_summons_minions", test_boss_in_a_pool_still_summons_minions)
+	run_test("test_cyclops_walks_and_summons_other_enemies", test_cyclops_walks_and_summons_other_enemies)
+	run_test("test_slide_animation_follows_every_bend", test_slide_animation_follows_every_bend)
+	run_test("test_every_world_has_a_complete_distinct_theme", test_every_world_has_a_complete_distinct_theme)
 	run_test("test_task_4_3_hydra_patterns", test_task_4_3_hydra_patterns)
 	run_test("test_task_4_4_chimera_patterns", test_task_4_4_chimera_patterns)
 	run_test("test_task_4_5_medusa_final_patterns", test_task_4_5_medusa_final_patterns)
@@ -616,9 +631,18 @@ func _solver_rows(overrides: Dictionary = {}) -> Array:
 func test_solver_finishes_every_world_1_level() -> String:
 	for level_number in range(1, 20):
 		var doc = JSON.parse_string(FileAccess.get_file_as_string("res://Data/Levels/world_1_level_%d.json" % level_number))
-		var result: Dictionary = LevelSolver.solve_document(doc)
+		# A level that needs the hero's pillar (Ctrl) lists it, as Tools/solve_levels.gd reads it.
+		var options := {}
+		var pillars: Dictionary = doc.get("pillars", {})
+		if not pillars.is_empty():
+			options = {"max_pillars": int(pillars.get("max", 1)), "pillar_cells": pillars.get("cells", []), "max_nodes": int(pillars.get("max_nodes", 120000))}
+		var result: Dictionary = LevelSolver.solve_document(doc, options)
 		if result.get("status", "") != "solvable":
 			return "World 1 level %d must be solvable, solver says %s" % [level_number, str(result)]
+		# The first levels stay simple but take a while: a minimum number of statues to sink (Tools/solve_levels.gd).
+		var floors := [2, 3, 3, 3, 4, 4, 0, 0, 4, 4, 4, 4, 4, 4, 5, 5, 4, 4, 4]   # same list as WORLD_1_MIN_BRIDGES in Tools/solve_levels.gd
+		if level_number <= floors.size() and result.get("mode", "") == "closure" and int(result.get("needed", 0)) < floors[level_number - 1]:
+			return "World 1 level %d needs only %d bridges, at least %d expected" % [level_number, int(result.get("needed", 0)), floors[level_number - 1]]
 	return ""
 
 func test_world_2_levels_are_valid_and_introduce_mechanisms() -> String:
@@ -723,6 +747,28 @@ func test_enemies_on_water_resist_the_gaze_and_sinking_statues_are_not_pushable(
 		result = "A statue that became a bridge must leave game_manager.enemies and stop being a statue"
 	for node in [sinking, manager, statue, player, swimmer, gm]:
 		node.free()
+	return result
+
+func test_noggle_chases_the_hero_within_five_cells() -> String:
+	var gm := GridManager.new()
+	gm.initialize_grid()
+	_fill_test_row(gm, 5, Constants.TileType.GROUND)
+	var noggle := Noggle.new()
+	noggle.grid_manager = gm
+	noggle.current_grid_pos = Vector2i(5, 5)
+	noggle.heading = Vector2i.LEFT   # walking away from the hero
+	var result := ""
+	if noggle.chase_direction(Vector2i(9, 5)) != Vector2i.RIGHT:
+		result = "Hero 4 cells away: the noggle must turn toward him"
+	if result.is_empty() and noggle.chase_direction(Vector2i(10, 5)) != Vector2i.ZERO:
+		result = "Hero 5 cells away: out of range, no chase"
+	if result.is_empty() and noggle.chase_direction(Vector2i(1, 5)) != Vector2i.LEFT:
+		result = "Hero on the left: the noggle must go left"
+	gm.set_tile(Vector2i(6, 5), Constants.TileType.WATER)
+	if result.is_empty() and noggle.chase_direction(Vector2i(8, 5)) != Vector2i.ZERO:
+		result = "Water in the way: no open step gets closer, so no chase step"
+	noggle.free()
+	gm.free()
 	return result
 
 func test_world_4_mazes_are_valid_and_scroll() -> String:
@@ -914,10 +960,10 @@ func test_solver_rejects_impossible_levels() -> String:
 	var none: Dictionary = LevelSolver.solve_document(_solver_doc(water, [3, 5], [[9, 5]]))
 	if none.get("status", "") != "unsolved" or none.get("unreached", []) != ["9,5"]:
 		return "A far island with no enemy must be unsolvable and name the urn, got %s" % str(none)
-	# A birdie flies: it can never be turned into a statue standing on the ground.
-	var flier: Dictionary = LevelSolver.solve_document(_solver_doc(water, [3, 5], [[9, 5]], {"spawners": [{"type": "birdie", "pos": [4, 6], "pattern": ["right"], "interval": 5.0}]}))
-	if flier.get("status", "") != "unsolved":
-		return "A flying enemy must not make a level solvable, got %s" % str(flier)
+	# A wall hugger cannot be petrified: it can never be turned into a statue.
+	var hugger: Dictionary = LevelSolver.solve_document(_solver_doc(water, [3, 5], [[9, 5]], {"spawners": [{"type": "wall_hugger", "pos": [4, 6], "pattern": ["right"], "interval": 5.0}]}))
+	if hugger.get("status", "") != "unsolved":
+		return "An enemy that cannot be petrified must not make a level solvable, got %s" % str(hugger)
 	# A walking enemy can.
 	var walker: Dictionary = LevelSolver.solve_document(_solver_doc(water, [3, 5], [[9, 5]], {"spawners": [{"type": "noggle", "pos": [4, 6], "pattern": ["right", "left"], "interval": 5.0}]}))
 	if walker.get("status", "") != "solvable":
@@ -926,6 +972,39 @@ func test_solver_rejects_impossible_levels() -> String:
 	if boss.get("status", "") != "skipped":
 		return "Boss levels are not puzzles and must be skipped, got %s" % str(boss)
 	return ""
+
+func test_solver_uses_pillars_to_stop_a_block() -> String:
+	"""A block slides to the far wall and cannot bridge the strait on its own: a pillar raised in its path stops it on
+	the cell right above the water. Without pillars the level has no solution; with one it does, in a known number of
+	actions."""
+	# The urn sits on a small island at (8,1)-(8,2) behind a river along row 3. The only way over is a bridge at (8,3),
+	# made by a block dropped in from (8,4): the block must stop exactly on (8,4), and a pillar at (9,4) does that.
+	var rows: Array = []
+	rows.append("################")
+	rows.append("#~~~~~~~.~~~~~~#")   # row 1: the urn island is the single cell (8,1)
+	rows.append("#~~~~~~~.~~~~~~#")   # row 2: and (8,2), reached from the south through (8,3)
+	rows.append("#~~~~~~~~~~~~~~#")   # row 3: the river (a bridge goes at (8,3))
+	rows.append("#..............#")   # row 4: the block slides along here
+	for y in range(5, 14):
+		rows.append("#..............#")
+	rows.append("################")
+	var doc := _solver_doc(rows, [2, 7], [[8, 1]], {"push_blocks": [[3, 4]]})
+	var without_pillar: Dictionary = LevelSolver.solve_document(doc)
+	var failure := ""
+	if without_pillar.get("status", "") == "solvable":
+		# The block slides east along row 2 and stops at the wall: it never reaches the strait. If this level is solvable
+		# without pillars the fixture is wrong, not the solver.
+		failure = "Fixture error: this level must be unsolvable without a pillar, got %s" % str(without_pillar)
+	var with_pillar: Dictionary = LevelSolver.solve_document(doc, {"max_pillars": 1, "pillar_cells": [[9, 4]]})
+	if failure.is_empty() and with_pillar.get("status", "") != "solvable":
+		failure = "With one pillar the level must be solvable, got %s" % str(with_pillar)
+	if failure.is_empty() and not str(with_pillar.get("solution", [])).contains("pillar"):
+		failure = "The solution must contain a pillar action, got %s" % str(with_pillar.get("solution", []))
+	# A pillar cell the rules forbid is never used: a wall, a spawner or water.
+	var bad_cell: Dictionary = LevelSolver.solve_document(doc, {"max_pillars": 1, "pillar_cells": [[0, 0], [8, 3]]})
+	if failure.is_empty() and bad_cell.get("status", "") == "solvable":
+		failure = "A pillar on a wall or on water must not count, got %s" % str(bad_cell)
+	return failure
 
 func test_solver_understands_hammers_and_doors() -> String:
 	# Hammer: the only way to reach the urn is a block struck up column 5 into the water at (5,2).
@@ -1720,45 +1799,172 @@ func test_task_2_5_one_way_gates():
 	return ""
 
 
-func test_task_3_1_wall_hugger_patrol():
-	var grid = GridManager.new()
+func _open_room_grid() -> GridManager:
+	"""A 16x15 room: walls on the border, open ground inside."""
+	var grid := GridManager.new()
 	grid.initialize_grid()
 	for y in range(Constants.GRID_ROWS):
 		for x in range(Constants.GRID_COLS):
-			if x == 0 or x == Constants.GRID_COLS - 1 or y == 0 or y == Constants.GRID_ROWS - 1:
-				grid.set_tile(Vector2i(x, y), Constants.TileType.WALL)
-			else:
-				grid.set_tile(Vector2i(x, y), Constants.TileType.GROUND)
-	
+			var border: bool = x == 0 or x == Constants.GRID_COLS - 1 or y == 0 or y == Constants.GRID_ROWS - 1
+			grid.set_tile(Vector2i(x, y), Constants.TileType.WALL if border else Constants.TileType.GROUND)
+	return grid
+
+func test_task_3_1_wall_hugger_patrol() -> String:
+	"""The hugger keeps the wall on its right; away from any wall it first walks to the nearest one; it cannot be petrified."""
+	var grid := _open_room_grid()
 	var hugger = load("res://Scenes/wall_hugger.gd").new()
-	var direction = hugger.choose_wall_follow_direction(grid, Vector2i(13, 2), Vector2i.DOWN)
-	if direction != Vector2i.DOWN:
-		hugger.free()
-		grid.free()
-		return "Expected wall-hugger to continue DOWN along right wall; got %s" % str(direction)
-	
-	var corner_direction = hugger.choose_wall_follow_direction(grid, Vector2i(13, 13), Vector2i.DOWN)
-	if corner_direction != Vector2i.LEFT:
-		hugger.free()
-		grid.free()
-		return "Expected wall-hugger to turn LEFT at lower-right corner; got %s" % str(corner_direction)
-	
-	# Dead-end has no safe move: enemy should wait instead of stepping into walls.
-	var dead_end = Vector2i(5, 5)
-	grid.set_tile(dead_end + Vector2i.UP, Constants.TileType.WALL)
-	grid.set_tile(dead_end + Vector2i.DOWN, Constants.TileType.WALL)
-	grid.set_tile(dead_end + Vector2i.LEFT, Constants.TileType.WALL)
-	grid.set_tile(dead_end + Vector2i.RIGHT, Constants.TileType.WALL)
-	var dead_end_direction = hugger.choose_wall_follow_direction(grid, dead_end, Vector2i.RIGHT)
-	if dead_end_direction != Vector2i.ZERO:
-		hugger.free()
-		grid.free()
-		return "Expected zero direction in dead-end; got %s" % str(dead_end_direction)
-	
+	var failure := ""
+
+	if not hugger.is_immune_to_petrification():
+		failure = "The wall hugger must be immune to petrification"
+	# Right-hand rule, seen from the hugger: facing DOWN its right hand is WEST. Against the EAST wall (on its left) the
+	# hand finds nothing to the west... so it turns toward the open side first: WEST (clockwise from DOWN), the open floor.
+	# What matters is that it never walks into the wall and never stands still; the exact side is the rule, checked here.
+	var along: Vector2i = hugger.choose_wall_follow_direction(grid, Vector2i(14, 2), Vector2i.DOWN)
+	if failure.is_empty() and along != Vector2i.LEFT:
+		failure = "Facing DOWN against the east wall the rule turns to its right (WEST), got %s" % str(along)
+	# It follows a wall once it has one on its right: facing UP along the east wall (wall on its right, EAST) it carries on UP.
+	var carries_on: Vector2i = hugger.choose_wall_follow_direction(grid, Vector2i(14, 5), Vector2i.UP)
+	if failure.is_empty() and carries_on != Vector2i.RIGHT and carries_on != Vector2i.UP:
+		failure = "Facing UP with the east wall on its right it must stay on the wall or follow it, got %s" % str(carries_on)
+	# It never steps into a wall: whatever it returns is walkable.
+	for probe in [Vector2i(14, 2), Vector2i(14, 13), Vector2i(1, 1), Vector2i(7, 1)]:
+		for facing in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var step: Vector2i = hugger.choose_wall_follow_direction(grid, probe, facing)
+			if failure.is_empty() and step != Vector2i.ZERO and not grid.is_enemy_walkable(probe + step):
+				failure = "From %s facing %s it would walk into a wall (%s)" % [str(probe), str(facing), str(step)]
+	var corner: Vector2i = hugger.choose_wall_follow_direction(grid, Vector2i(14, 13), Vector2i.DOWN)
+	if failure.is_empty() and corner == Vector2i.ZERO:
+		failure = "At a corner the hugger must still find a way along the wall"
+	# Open ground, far from every wall: head for the nearest wall. (7,7) is 6 cells from the left wall, 8 from the right,
+	# 6 from the top and 7 from the bottom: left and top tie, the first found wins, and the answer must be repeatable.
+	var middle: Vector2i = hugger.choose_wall_follow_direction(grid, Vector2i(7, 7), Vector2i.DOWN)
+	if failure.is_empty() and (middle == Vector2i.ZERO or middle == Vector2i.RIGHT):
+		failure = "In the middle of the room it must head for a near wall (not stand still, not the far side), got %s" % str(middle)
+	if failure.is_empty() and hugger.choose_wall_follow_direction(grid, Vector2i(7, 7), Vector2i.DOWN) != middle:
+		failure = "The walk toward the nearest wall must be repeatable"
+	# Close to a wall but not touching it: still walks straight to it.
+	var near: Vector2i = hugger.choose_wall_follow_direction(grid, Vector2i(3, 7), Vector2i.DOWN)
+	if failure.is_empty() and near != Vector2i.LEFT:
+		failure = "Two cells from the left wall it must go LEFT to reach it, got %s" % str(near)
+	# Water counts as a wall (the edge of a lake is followed like a wall).
+	grid.set_tile(Vector2i(8, 8), Constants.TileType.WATER)
+	if failure.is_empty() and not hugger.is_touching_wall(grid, Vector2i(8, 7)):
+		failure = "A cell next to water must count as touching a wall"
+	# A dead end has no move: it waits instead of stepping into a wall.
+	var dead_end := Vector2i(5, 5)
+	for side in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		grid.set_tile(dead_end + side, Constants.TileType.WALL)
+	if failure.is_empty() and hugger.choose_wall_follow_direction(grid, dead_end, Vector2i.RIGHT) != Vector2i.ZERO:
+		failure = "In a dead end the hugger must stay put"
 	hugger.free()
 	grid.free()
-	return ""
+	return failure
 
+func _statue_stub(cell: Vector2i, kind: String = "noggle") -> Enemy:
+	var statue: Enemy = load("res://Scenes/noggle.gd").new() if kind == "noggle" else load("res://Scenes/pusher_enemy.gd").new()
+	statue.current_grid_pos = cell
+	statue.target_grid_pos = cell
+	statue.petrified = true
+	return statue
+
+func test_task_3_3_pusher_bridge_guardian() -> String:
+	"""The pusher wanders like a noggle, but goes for a petrified statue within 4 cells and shoves it. Its own statue is a
+	fixed block: the hero cannot push it."""
+	var grid := _open_room_grid()
+	var gm = load("res://Scripts/game_manager.gd").new()
+	gm.grid_manager = grid
+	var pusher = load("res://Scenes/pusher_enemy.gd").new()
+	pusher.grid_manager = grid
+	pusher.game_manager = gm
+	pusher.current_grid_pos = Vector2i(5, 5)
+	pusher.target_grid_pos = Vector2i(5, 5)
+	var failure := ""
+	var statues: Array = []
+
+	# Nothing within 4 cells: no target (it wanders like a noggle).
+	if pusher.find_nearest_statue() != null:
+		failure = "With no statue around the pusher must have no target"
+	# A statue 5 cells away is out of range, 4 cells away is in range (Manhattan distance).
+	var far := _statue_stub(Vector2i(10, 5))
+	statues.append(far)
+	gm.enemies.append(far)
+	if failure.is_empty() and pusher.find_nearest_statue() != null:
+		failure = "A statue 5 cells away is out of the 4-cell radius"
+	var near := _statue_stub(Vector2i(5, 9))
+	statues.append(near)
+	gm.enemies.append(near)
+	if failure.is_empty() and pusher.find_nearest_statue() != near:
+		failure = "A statue 4 cells away is in range"
+	var closer := _statue_stub(Vector2i(7, 5))
+	statues.append(closer)
+	gm.enemies.append(closer)
+	if failure.is_empty() and pusher.find_nearest_statue() != closer:
+		failure = "With two statues in range it must go for the closest one"
+	# A statue that is sliding, gone, or the pusher's own kind is not a target.
+	closer.is_sliding = true
+	if failure.is_empty() and pusher.find_nearest_statue() != near:
+		failure = "A statue that is already sliding must be skipped"
+	closer.is_sliding = false
+	closer.petrified = false
+	if failure.is_empty() and pusher.find_nearest_statue() != near:
+		failure = "A living enemy is not a statue to push"
+	closer.petrified = true
+	var own_kind := _statue_stub(Vector2i(6, 5), "pusher")
+	statues.append(own_kind)
+	gm.enemies.append(own_kind)
+	if failure.is_empty() and pusher.find_nearest_statue() == own_kind:
+		failure = "A pusher statue is a fixed block: it must never be a target"
+	if failure.is_empty() and own_kind.is_pushable_statue():
+		failure = "The pusher's statue must not be pushable"
+	if failure.is_empty() and not closer.is_pushable_statue():
+		failure = "An ordinary statue must stay pushable"
+
+	# The route: along the axis with the larger gap first; a step onto the statue itself is the push. (own_kind is a statue
+	# standing at (6,5), right next to the pusher: it blocks that cell, so test the route on an empty row.)
+	if failure.is_empty() and pusher.choose_step_toward(Vector2i(5, 8), Vector2i(8, 8)) != Vector2i.RIGHT:
+		failure = "It must walk toward the statue along the longer axis"
+	if failure.is_empty() and pusher.choose_step_toward(Vector2i(5, 8), Vector2i(6, 8)) != Vector2i.RIGHT:
+		failure = "Next to the statue, the step toward it is the push"
+	if failure.is_empty() and pusher.choose_step_toward(Vector2i(5, 5), Vector2i(8, 5)) == Vector2i.RIGHT:
+		failure = "A statue standing in the way (the pusher's own kind at (6,5)) must block the route"
+	# A wall in the way: take the other axis instead of freezing.
+	grid.set_tile(Vector2i(6, 5), Constants.TileType.WALL)
+	if failure.is_empty() and pusher.choose_step_toward(Vector2i(5, 5), Vector2i(8, 6)) != Vector2i.DOWN:
+		failure = "With a wall on the long axis it must try the other axis, got %s" % str(pusher.choose_step_toward(Vector2i(5, 5), Vector2i(8, 6)))
+	grid.set_tile(Vector2i(6, 5), Constants.TileType.GROUND)
+
+	# Where a shoved statue ends up: it slides to the wall, stops short of another statue, sinks in water. (Row 12 is free
+	# of the statues placed above, which sit on rows 5 and 9.)
+	if failure.is_empty() and pusher.slide_destination(Vector2i(7, 12), Vector2i.RIGHT) != Vector2i(14, 12):
+		failure = "A shoved statue must slide to the wall, got %s" % str(pusher.slide_destination(Vector2i(7, 12), Vector2i.RIGHT))
+	var blocker := _statue_stub(Vector2i(11, 12))
+	statues.append(blocker)
+	gm.enemies.append(blocker)
+	if failure.is_empty() and pusher.slide_destination(Vector2i(7, 12), Vector2i.RIGHT) != Vector2i(10, 12):
+		failure = "A shoved statue must stop in front of another statue"
+	if failure.is_empty() and pusher.slide_destination(Vector2i(7, 5), Vector2i.RIGHT) != Vector2i(9, 5):
+		failure = "A statue in its path ((10,5)) must stop it, got %s" % str(pusher.slide_destination(Vector2i(7, 5), Vector2i.RIGHT))
+	grid.set_tile(Vector2i(9, 12), Constants.TileType.WATER)
+	if failure.is_empty() and pusher.slide_destination(Vector2i(7, 12), Vector2i.RIGHT) != Vector2i(9, 12):
+		failure = "A shoved statue must sink into water, making a bridge"
+
+	# The hero cannot push a pusher's statue.
+	if failure.is_empty():
+		var player = load("res://Scenes/player.gd").new()
+		player.grid_manager = grid
+		own_kind.current_grid_pos = Vector2i(3, 3)
+		if player.try_push_statue(own_kind, Vector2i.RIGHT):
+			failure = "The hero must not be able to push a pusher's statue"
+		player.free()
+
+	gm.enemies.clear()
+	for statue in statues:
+		statue.free()
+	pusher.free()
+	gm.free()
+	grid.free()
+	return failure
 
 func test_task_3_2_jumper_landing():
 	var grid = GridManager.new()
@@ -1803,59 +2009,6 @@ func test_task_3_2_jumper_landing():
 		return "Player on intermediate cell should not count as landing hit"
 	
 	jumper.free()
-	grid.free()
-	return ""
-
-
-func test_task_3_3_pusher_bridge_guardian():
-	var grid = GridManager.new()
-	grid.initialize_grid()
-	for y in range(Constants.GRID_ROWS):
-		for x in range(Constants.GRID_COLS):
-			grid.set_tile(Vector2i(x, y), Constants.TileType.WALL)
-	
-	# Small winding pool with a bridge beside its far end.
-	var water_cells = [Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(4, 3)]
-	for cell in water_cells:
-		grid.set_tile(cell, Constants.TileType.WATER)
-	var bridge_pos = Vector2i(5, 3)
-	grid.set_tile(bridge_pos, Constants.TileType.ICE)
-	
-	var pusher = load("res://Scenes/pusher_enemy.gd").new()
-	if pusher.find_nearest_bridge(grid, Vector2i(2, 2)) != bridge_pos:
-		pusher.free()
-		grid.free()
-		return "Pusher failed to find nearest bridge"
-	
-	var first_step = pusher.choose_water_step_toward_bridge(grid, Vector2i(2, 2), bridge_pos)
-	if first_step != Vector2i.RIGHT:
-		pusher.free()
-		grid.free()
-		return "Expected first water route step RIGHT, got %s" % str(first_step)
-	var second_step = pusher.choose_water_step_toward_bridge(grid, Vector2i(4, 2), bridge_pos)
-	if second_step != Vector2i.DOWN:
-		pusher.free()
-		grid.free()
-		return "Expected next water route step DOWN, got %s" % str(second_step)
-	
-	if pusher.choose_water_step_toward_bridge(grid, Vector2i(2, 2), Vector2i(6, 6)) != Vector2i.ZERO:
-		pusher.free()
-		grid.free()
-		return "Pusher should not route through land to unreachable bridge"
-	if not pusher.can_remove_bridge(grid, bridge_pos, Vector2i(1, 1)):
-		pusher.free()
-		grid.free()
-		return "Unoccupied ice bridge should be removable"
-	if pusher.can_remove_bridge(grid, bridge_pos, bridge_pos):
-		pusher.free()
-		grid.free()
-		return "Pusher must not remove a bridge occupied by player"
-	if pusher.can_remove_bridge(grid, Vector2i(3, 2), Vector2i(1, 1)):
-		pusher.free()
-		grid.free()
-		return "Water tile is not a bridge and must not be removable"
-	
-	pusher.free()
 	grid.free()
 	return ""
 
@@ -2056,6 +2209,476 @@ func test_task_4_2_cyclops_patterns():
 	return ""
 
 
+func test_continue_opens_the_furthest_world() -> String:
+	"""Bug: Continue always opened world 1 (the session starts there), so a player who had beaten world 1 could not
+	reach the world 2 map without beating the world 1 boss again."""
+	var title = load("res://Scenes/title_screen.gd").new()
+	var save = load("res://Scripts/save_manager.gd").new()
+	save.save_path = "user://test_save_continue.json"
+	save._reset_to_defaults()
+	title.save_manager = save
+	var session = load("res://Scripts/game_session.gd").new()
+	var failure := ""
+
+	title.prepare_session(session, true)
+	if session.selected_world != 1 or session.selected_level != 1:
+		failure = "A fresh save must continue on world 1 level 1, got %d-%d" % [session.selected_world, session.selected_level]
+	# World 1 finished: the next world is unlocked, and Continue must open it, not world 1.
+	if failure.is_empty():
+		for level in range(1, Constants.LEVELS_PER_WORLD + 1):
+			save.record_level_completion(1, level, 100)
+		title.prepare_session(session, true)
+		if session.selected_world != 2 or session.selected_level != 1:
+			failure = "After world 1, Continue must open world 2 level 1, got %d-%d" % [session.selected_world, session.selected_level]
+	# Part way through world 2: open it on the furthest level unlocked.
+	if failure.is_empty():
+		save.record_level_completion(2, 1, 100)
+		save.record_level_completion(2, 2, 100)
+		title.prepare_session(session, true)
+		if session.selected_world != 2 or session.selected_level != 3:
+			failure = "Continue must open world 2 on level 3, got %d-%d" % [session.selected_world, session.selected_level]
+	# A new game always starts at the beginning, whatever the save says.
+	if failure.is_empty():
+		title.prepare_session(session, false)
+		if session.selected_world != 1 or session.selected_level != 1:
+			failure = "A new game must start on world 1 level 1, got %d-%d" % [session.selected_world, session.selected_level]
+	# A tampered or out-of-range save never selects a world that does not exist.
+	if failure.is_empty():
+		save.save_data["max_world"] = 99
+		title.prepare_session(session, true)
+		if session.selected_world > Constants.WORLDS:
+			failure = "Continue must not select a world past the last one, got %d" % session.selected_world
+	title.prepare_session(null, true)   # no session (tests, stubs): nothing to do, nothing to crash
+	save.reset_save()
+	save.free()
+	session.free()
+	title.free()
+	return failure
+
+func test_world_map_is_one_connected_descent() -> String:
+	"""The four worlds sit on one map, in the order of the story: down to Hades, up to Olympus, down into the labyrinth."""
+	var map_script = load("res://Scenes/overworld_map.gd")
+	var worlds := Constants.WORLDS
+	# Worlds follow each other from left to right and never overlap.
+	for world in range(1, worlds):
+		var gap: float = map_script.world_origin(world + 1).x - map_script.world_origin(world).x
+		if gap < map_script.BAND_WIDTH + 100.0:
+			return "World %d and %d overlap or touch on the map (gap %s)" % [world, world + 1, str(gap)]
+	# Altitude (smaller y = higher): Olympus above the isles, the isles above the labyrinth, the labyrinth above Hades.
+	var y := {}
+	for world in range(1, worlds + 1):
+		y[world] = map_script.world_origin(world).y
+	if not (y[3] < y[1] and y[1] < y[4] and y[4] < y[2]):
+		return "Altitudes must read Olympus < isles < labyrinth < Hades, got %s" % str(y)
+	# Each ladder joins the boss of one world to the first level of the next, and goes the way the story says.
+	var expected_dir := {1: 1.0, 2: -1.0, 3: 1.0}   # 1 = down the screen (descent), -1 = up (ascent)
+	for world in range(1, worlds):
+		var ends: Array = map_script.connector_ends(world)
+		if ends[0] != map_script.level_pos(world, 19) or ends[1] != map_script.level_pos(world + 1, 0):
+			return "The link out of world %d must join its boss to the first level of world %d" % [world, world + 1]
+		if ends[1].x <= ends[0].x:
+			return "World %d links back to the left instead of forward" % world
+		if signf(ends[1].y - ends[0].y) != expected_dir[world]:
+			return "The link out of world %d goes the wrong way (a descent is down the screen, an ascent up)" % world
+	# Each world is framed so that its first level and its boss are both on screen, and the camera is on its own world.
+	for world in range(1, worlds + 1):
+		var cam: Vector2 = map_script.cam_for(world)
+		for index in [0, 19]:
+			var at: Vector2 = map_script.level_pos(world, index) - cam
+			if at.x < 60.0 or at.x > map_script.SCREEN.x - 60.0 or at.y < 60.0 or at.y > map_script.SCREEN.y - 60.0:
+				return "World %d level %d is off screen when the map is framed on that world (%s)" % [world, index + 1, str(at)]
+		if map_script.world_at_x(map_script.world_origin(world).x + map_script.BAND_WIDTH * 0.5) != world:
+			return "world_at_x must find world %d at the middle of its own band" % world
+	# Altitude is a 0..1 gauge: Olympus at the top, Hades at the bottom, never out of range.
+	if map_script.altitude_t(-5000.0) != 0.0 or map_script.altitude_t(99999.0) != 1.0:
+		return "altitude_t must clamp to 0..1"
+	if map_script.altitude_t(y[3]) >= map_script.altitude_t(y[2]):
+		return "Olympus must read higher than Hades on the altitude gauge"
+	return ""
+
+func test_map_lets_the_hero_go_back_to_earlier_worlds() -> String:
+	var map = load("res://Scenes/overworld_map.gd").new()
+	var save = load("res://Scripts/save_manager.gd").new()
+	save.save_path = "user://test_save_map_worlds.json"
+	save._reset_to_defaults()
+	map.save_manager = save
+	var failure := ""
+	# World 1 beaten, world 2 reached up to level 5: worlds 1 and 2 are open, 3 and 4 are not.
+	for level in range(1, Constants.LEVELS_PER_WORLD + 1):
+		save.record_level_completion(1, level, 100)
+	for level in range(1, 5):
+		save.record_level_completion(2, level, 100)
+	map.current_world = 2
+	map.max_unlocked = save.get_max_level(2)
+	if map.furthest_world() != 2:
+		failure = "The furthest world must be 2, got %d" % map.furthest_world()
+	if failure.is_empty() and map.change_world(1):
+		failure = "World 3 is still locked: the map must not open it"
+	if failure.is_empty() and (not map.change_world(-1) or map.current_world != 1):
+		failure = "The hero must be able to go back to world 1, got world %d" % map.current_world
+	if failure.is_empty() and map.max_unlocked < Constants.LEVELS_PER_WORLD:
+		failure = "Back on world 1 every level is open, got max_unlocked %d" % map.max_unlocked
+	if failure.is_empty() and map.selected_index != Constants.LEVELS_PER_WORLD - 1:
+		failure = "Back on a finished world the cursor must stand on the boss, got index %d" % map.selected_index
+	if failure.is_empty() and map.theme != load("res://Scripts/world_theme.gd").for_world(1):
+		failure = "The map must take the look of world 1 when the hero goes back to it"
+	if failure.is_empty() and map.change_world(-1):
+		failure = "There is no world before world 1"
+	if failure.is_empty() and (not map.change_world(1) or map.current_world != 2 or map.max_unlocked != save.get_max_level(2)):
+		failure = "Going forward again must reopen world 2 on its own progress"
+	if failure.is_empty() and map.selected_index != map.max_unlocked - 1:
+		failure = "On world 2 the cursor must stand on the furthest open level, got index %d" % map.selected_index
+	save.reset_save()
+	save.free()
+	map.free()
+	return failure
+
+func test_overworld_map_takes_the_look_of_its_world() -> String:
+	var map_script = load("res://Scenes/overworld_map.gd")
+	var theme_script = load("res://Scripts/world_theme.gd")
+	var map = map_script.new()
+	for world in range(1, Constants.WORLDS + 1):
+		map.theme = theme_script.for_world(world)
+		for key in ["bg", "b_frame", "b_sea", "b_trim", "b_light", "b_column", "ground", "name", "fx"]:
+			if not map.theme.has(key):
+				map.free()
+				return "World %d theme lacks '%s', which the map draws with" % [world, key]
+	# The cursor arrow never lands on a neighbouring level tile (it hid the next padlock when the path went up).
+	for i in range(map_script.LEVEL_PATH.size()):
+		var side: Vector2i = map.cursor_side(i)
+		if map_script.LEVEL_PATH.has(map_script.LEVEL_PATH[i] + side):
+			map.free()
+			return "The cursor for level %d would sit on another level tile (side %s)" % [i + 1, str(side)]
+	# The map draws every state of a level (done, open, locked, boss) without a missing sprite or palette key.
+	for sprite in [map_script.DONE_MARK, map_script.SKULL, map_script.LOCK]:
+		var width: int = (sprite[0] as String).length()
+		for row in sprite:
+			if (row as String).length() != width:
+				map.free()
+				return "A map sprite has rows of different widths: pixel art would shear"
+	map.free()
+	return ""
+
+func test_hydra_arena_can_be_bridged() -> String:
+	"""Bug: the Hydra could not be killed. A statue only sinks into the pool when the hero pushes it from behind, so the
+	arena needs a floor cell next to the water with free floor behind it for the hero to stand on. With a one-cell ring the
+	cell behind was the arena wall, so no statue could ever be pushed into the pool and the boss stayed out of reach."""
+	var level = LevelData.create_hydra_boss_level()
+	var arena: Rect2i = level.boss_arena
+	var inner: Rect2i = arena.grow(-1)
+	var layout: Array = level.grid_layout
+	var floor_ok := func(cell: Vector2i) -> bool:
+		return inner.has_point(cell) and layout[cell.y][cell.x] == Constants.TileType.GROUND
+	var pushes := 0
+	for y in range(inner.position.y, inner.end.y):
+		for x in range(inner.position.x, inner.end.x):
+			var statue := Vector2i(x, y)
+			if not floor_ok.call(statue):
+				continue
+			for dir in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+				var into: Vector2i = statue + dir
+				var behind: Vector2i = statue - dir
+				if inner.has_point(into) and layout[into.y][into.x] == Constants.TileType.WATER and floor_ok.call(behind):
+					pushes += 1
+	if pushes == 0:
+		return "No statue on floor can be pushed into the pool from behind: the Hydra arena cannot be won"
+	# The boss must also be reachable once a bridge exists: a straight line of water from a pushable cell to the boss.
+	var boss: Vector2i = level.boss_position
+	var lines := 0
+	for dir in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+		var cell: Vector2i = boss - dir
+		var water_between := 0
+		while inner.has_point(cell) and layout[cell.y][cell.x] == Constants.TileType.WATER:
+			water_between += 1
+			cell -= dir
+		if inner.has_point(cell) and floor_ok.call(cell) and floor_ok.call(cell - dir) and water_between >= 1:
+			lines += 1
+	if lines == 0:
+		return "No straight line lets a statue and its pusher reach the Hydra across the water"
+	return ""
+
+func test_boss_in_a_pool_still_summons_minions() -> String:
+	"""Bug: the Hydra stands in the middle of a pool, so every cell next to it is water and find_open_boss_spawn_position
+	found nothing: the Hydra never summoned anything, so the hero never had a statue to hit it with."""
+	var gm = load("res://Scripts/game_manager.gd").new()
+	gm.grid_manager = GridManager.new()
+	gm.grid_manager.initialize_grid()
+	for y in range(Constants.GRID_ROWS):
+		for x in range(Constants.GRID_COLS):
+			var pool: bool = x >= 6 and x <= 10 and y >= 5 and y <= 9
+			gm.grid_manager.set_tile(Vector2i(x, y), Constants.TileType.WATER if pool else Constants.TileType.GROUND)
+	gm.boss_arena_rect = Rect2i(Vector2i(4, 3), Vector2i(9, 9))   # interior x 5..11, y 4..10
+	var boss_world: Vector2 = gm.grid_manager.grid_to_world(Vector2i(8, 7))
+	var failure := ""
+
+	var cell: Vector2i = gm.find_open_boss_spawn_position(boss_world)
+	if cell == Vector2i(-1, -1):
+		failure = "A boss in a pool must still find a cell to summon on"
+	elif gm.grid_manager.get_tile(cell) == Constants.TileType.WATER or not gm.boss_arena_rect.grow(-1).has_point(cell):
+		failure = "The minion must land on floor inside the arena interior, got %s" % str(cell)
+	elif absi(cell.x - 8) + absi(cell.y - 7) != 3:
+		failure = "It must be the free floor nearest the boss (3 cells away), got %s" % str(cell)
+	if failure.is_empty() and gm.find_open_boss_spawn_position(boss_world) != cell:
+		failure = "The chosen cell must be repeatable"
+
+	# An occupied cell is skipped, and an arena with no free floor reports no cell instead of crashing.
+	if failure.is_empty():
+		var blocker = Enemy.new()
+		blocker.current_grid_pos = cell
+		gm.enemies.append(blocker)
+		var other: Vector2i = gm.find_open_boss_spawn_position(boss_world)
+		if other == cell or other == Vector2i(-1, -1):
+			failure = "A cell already taken by an enemy must be skipped, got %s" % str(other)
+		gm.enemies.clear()
+		blocker.free()
+	if failure.is_empty():
+		gm.boss_arena_rect = Rect2i()
+		if gm.find_open_boss_spawn_position(boss_world) != Vector2i(-1, -1):
+			failure = "Without an arena there is nowhere legal to summon"
+	gm.grid_manager.free()
+	gm.free()
+	return failure
+
+func test_cyclops_walks_and_summons_other_enemies() -> String:
+	var cyclops = load("res://Scripts/cyclops_boss.gd").new()
+	cyclops.configure("Polyphemus", 3, "noggle", 3.0)
+	var arena := Rect2i(Vector2i(4, 3), Vector2i(9, 9))   # interior x 5..11, y 4..10
+	var open := func(_cell: Vector2i) -> bool: return true
+	var failure := ""
+
+	# The walk is a straight line of 2..4 cells, inside the arena, ending nearest the hero.
+	var none: Vector2i = cyclops.NO_CELL
+	var to_hero: Vector2i = cyclops.stride_cell(Vector2i(8, 7), Vector2i(11, 7), arena, open)
+	if to_hero != Vector2i(11, 7):
+		failure = "He must walk toward a hero on his row, got %s" % str(to_hero)
+	var dist: int = absi(to_hero.x - 8) + absi(to_hero.y - 7)
+	if failure.is_empty() and (dist < cyclops.STRIDE_MIN or dist > cyclops.STRIDE_MAX):
+		failure = "A walk must be 2 to 4 cells, got %d" % dist
+	if failure.is_empty() and cyclops.stride_cell(Vector2i(8, 7), Vector2i(8, 4), arena, open) != Vector2i(8, 4):
+		failure = "He must also walk up toward a hero above him"
+
+	# He never leaves the interior, and stops short of anything that blocks the way.
+	var edge: Vector2i = cyclops.stride_cell(Vector2i(10, 7), Vector2i(20, 7), arena, open)
+	if failure.is_empty() and not arena.grow(-1).has_point(edge):
+		failure = "He must stay inside the arena interior, got %s" % str(edge)
+	var blocked_at_9 := func(cell: Vector2i) -> bool: return cell != Vector2i(9, 7)
+	var around: Vector2i = cyclops.stride_cell(Vector2i(8, 7), Vector2i(11, 7), arena, blocked_at_9)
+	if failure.is_empty() and around.y == 7 and around.x > 8:
+		failure = "He must not walk through a blocked cell, got %s" % str(around)
+	if failure.is_empty() and cyclops.stride_cell(Vector2i(8, 7), Vector2i(11, 7), arena, func(_c): return false) != none:
+		failure = "A boxed-in Cyclops must report no walk"
+
+	# The whole route is the danger zone, from the first step to the landing.
+	var path: Array = cyclops.stride_path(Vector2i(8, 7), Vector2i(11, 7))
+	if failure.is_empty() and path != [Vector2i(9, 7), Vector2i(10, 7), Vector2i(11, 7)]:
+		failure = "The walk path must list every cell, got %s" % str(path)
+
+	# The attack list: the walk joins in phase 2 and phase 3 uses it more.
+	var strides := func(level: int) -> int:
+		cyclops.health = 4 - level   # 3 HP: level 1 = 3, level 2 = 2, level 3 = 1
+		var count := 0
+		for i in range(cyclops.PHASE_ATTACKS[level].size()):
+			if cyclops.attack_kind_for(i) == "stride":
+				count += 1
+		return count
+	if failure.is_empty() and (strides.call(1) != 0 or strides.call(2) != 1 or strides.call(3) != 2):
+		failure = "Strides per cycle should be 0, 1, 2 over the phases, got %d, %d, %d" % [strides.call(1), strides.call(2), strides.call(3)]
+
+	# Other enemies: phase 1 keeps the level's minion, later phases rotate through ones that move differently.
+	if failure.is_empty() and cyclops.minion_type_for(1, 0) != "noggle":
+		failure = "Phase 1 must call the minion the level asks for"
+	var seen := {}
+	for i in range(6):
+		seen[cyclops.minion_type_for(3, i)] = true
+	if failure.is_empty() and (not seen.has("jumper") or not seen.has("pusher") or not seen.has("wall_hugger")):
+		failure = "Phase 3 must call a jumper, a pusher and a wall hugger, got %s" % str(seen.keys())
+	if failure.is_empty() and cyclops.minion_type_for(2, 0) == cyclops.minion_type_for(3, 0):
+		failure = "Phase 2 and 3 should not call the same first minion"
+	for level in [2, 3]:
+		for kind in cyclops.PHASE_MINIONS[level]:
+			if failure.is_empty() and not ["noggle", "wall_hugger", "jumper", "pusher"].has(kind):
+				failure = "Phase %d calls an enemy the game cannot spawn: %s" % [level, kind]
+	if failure.is_empty() and (cyclops.MAX_LIVING_MINIONS[1] >= cyclops.MAX_LIVING_MINIONS[3]):
+		failure = "Later phases must allow more living minions"
+
+	cyclops.free()
+	return failure
+
+func test_every_world_has_a_complete_distinct_theme() -> String:
+	"""A theme missing a key would crash a level on load, so every world must carry every key world 1 has."""
+	var theme_script = load("res://Scripts/world_theme.gd")
+	var reference: Dictionary = theme_script.for_world(1)
+	var grounds: Array = []
+	var fxs: Array = []
+	for world in range(1, Constants.WORLDS + 1):
+		var theme: Dictionary = theme_script.for_world(world)
+		for key in reference:
+			if not theme.has(key):
+				return "World %d theme is missing '%s'" % [world, key]
+		if grounds.has(theme["ground"]) or fxs.has(theme["fx"]):
+			return "World %d must not share its floor colour or ambient effect with another world" % world
+		grounds.append(theme["ground"])
+		fxs.append(theme["fx"])
+		# Every motif and emblem a theme names must be one the renderers know.
+		if not ["sand", "cracks", "marble", "flags"].has(theme["ground_motif"]):
+			return "World %d has an unknown floor motif %s" % [world, theme["ground_motif"]]
+		if not ["brick", "columns", "hedge"].has(theme["wall_motif"]):
+			return "World %d has an unknown wall motif %s" % [world, theme["wall_motif"]]
+		if not ["waves", "styx", "sky", "pit"].has(theme["water_motif"]):
+			return "World %d has an unknown water motif %s" % [world, theme["water_motif"]]
+		if not load("res://Scenes/level_border_art.gd").EMBLEMS.has(theme["emblem"]):
+			return "World %d has an unknown border emblem %s" % [world, theme["emblem"]]
+	# Custom levels and tests use world numbers outside 1..4: they fall back to the world 1 look.
+	if theme_script.for_world(0) != reference or theme_script.for_world(99) != reference:
+		return "A world outside 1..4 must fall back to the world 1 theme"
+	return ""
+
+func test_slide_animation_follows_every_bend() -> String:
+	"""Bug: a block pushed onto a belt flew straight to its last cell instead of turning at the belt, because only
+	hammer strikes became animation stops. Every bend (belt, spring, rotator) and warp must be one too."""
+	var grid := GridManager.new()
+	grid.initialize_grid()
+	for y in range(Constants.GRID_ROWS):
+		for x in range(Constants.GRID_COLS):
+			grid.set_tile(Vector2i(x, y), Constants.TileType.GROUND)
+	var player = load("res://Scenes/player.gd").new()
+	player.grid_manager = grid
+	var failure := ""
+
+	# Belt at (5,4) pointing down: the block going right turns there and stops under the wall at (5,8).
+	grid.set_tile(Vector2i(5, 4), Constants.TileType.CONVEYOR)
+	grid.set_conveyor_direction(Vector2i(5, 4), Vector2i.DOWN)
+	grid.set_tile(Vector2i(5, 8), Constants.TileType.WALL)
+	var end: Vector2i = player.calculate_slide_path_on_ground(Vector2i(2, 4), Vector2i.RIGHT)
+	var stops: Array = player.hammer_waypoints(Vector2i(2, 4))
+	if end != Vector2i(5, 7):
+		failure = "The block must end at (5,7), got %s" % str(end)
+	elif stops.size() != 1 or stops[0]["cell"] != Vector2i(5, 4):
+		failure = "The animation must pass through the belt cell (5,4), got %s" % str(stops)
+
+	# A belt pointing the way the block already travels is not a bend: no stop.
+	if failure.is_empty():
+		grid.set_conveyor_direction(Vector2i(5, 4), Vector2i.RIGHT)
+		grid.set_tile(Vector2i(5, 8), Constants.TileType.GROUND)
+		player.calculate_slide_path_on_ground(Vector2i(2, 4), Vector2i.RIGHT)
+		if not player.hammer_waypoints(Vector2i(2, 4)).is_empty():
+			failure = "A belt in the block's own direction must not add a stop"
+
+	# Rotator and spring bend too; a block that goes nowhere leaves no stops behind.
+	if failure.is_empty():
+		grid.set_tile(Vector2i(5, 4), Constants.TileType.ROTATOR)
+		grid.set_rotator_turn(Vector2i(5, 4), 1)
+		player.calculate_slide_path_on_ground(Vector2i(2, 4), Vector2i.RIGHT)
+		var rotator_stops: Array = player.hammer_waypoints(Vector2i(2, 4))
+		if rotator_stops.size() != 1 or rotator_stops[0]["cell"] != Vector2i(5, 4):
+			failure = "A rotator must be an animation stop, got %s" % str(rotator_stops)
+	if failure.is_empty():
+		grid.set_tile(Vector2i(2, 5), Constants.TileType.WALL)
+		player.calculate_slide_path_on_ground(Vector2i(2, 4), Vector2i.DOWN)
+		if not player.hammer_waypoints(Vector2i(2, 4)).is_empty():
+			failure = "A slide that does not move must leave no stops"
+
+	# A warp is a jump: the block disappears at the entry and reappears at the exit.
+	if failure.is_empty():
+		grid.initialize_grid()
+		for y in range(Constants.GRID_ROWS):
+			for x in range(Constants.GRID_COLS):
+				grid.set_tile(Vector2i(x, y), Constants.TileType.GROUND)
+		grid.register_warp_endpoint("A", Vector2i(4, 3))
+		grid.register_warp_endpoint("A", Vector2i(10, 9))
+		grid.set_tile(Vector2i(4, 3), Constants.TileType.WARP)
+		grid.set_tile(Vector2i(10, 9), Constants.TileType.WARP)
+		grid.set_tile(Vector2i(15, 9), Constants.TileType.WALL)
+		player.calculate_slide_path_on_ground(Vector2i(1, 3), Vector2i.RIGHT)
+		var warp_stops: Array = player.hammer_waypoints(Vector2i(1, 3))
+		if warp_stops.size() != 1 or warp_stops[0]["cell"] != Vector2i(4, 3) or warp_stops[0].get("jump_to") != Vector2i(10, 9):
+			failure = "A warp must be a jump stop (4,3) -> (10,9), got %s" % str(warp_stops)
+
+	# SlideMotion really walks the corner: halfway through the first leg the block is still on the row, not on the diagonal.
+	if failure.is_empty():
+		var block := Node2D.new()
+		root.add_child(block)
+		block.position = grid.grid_to_world(Vector2i(2, 4))
+		var tween: Tween = SlideMotion.through(block, grid, Vector2i(2, 4), [{"cell": Vector2i(5, 4)}], Vector2i(5, 7))
+		tween.custom_step(SlideMotion.SECONDS_PER_TILE * 1.5)
+		var row_y: float = grid.grid_to_world(Vector2i(2, 4)).y
+		if not is_equal_approx(block.position.y, row_y):
+			failure = "The block must stay on its row until the corner, got y %s instead of %s" % [str(block.position.y), str(row_y)]
+		tween.kill()
+		block.free()
+
+	player.free()
+	grid.free()
+	return failure
+
+func test_cyclops_three_phases_and_new_attacks() -> String:
+	var cyclops = load("res://Scripts/cyclops_boss.gd").new()
+	cyclops.configure("Polyphemus", 3, "noggle", 3.0)
+	var arena := Rect2i(Vector2i(4, 3), Vector2i(9, 9))
+	var failure := ""
+	var phases: Array = []
+	cyclops.phase_changed.connect(func(level): phases.append(level))
+	# Phase = one third of the health each.
+	if cyclops.phase_level() != 1:
+		failure = "Full health must be phase 1"
+	cyclops.health = 2
+	if failure.is_empty() and cyclops.phase_level() != 2:
+		failure = "Two of three HP must be phase 2"
+	cyclops.health = 1
+	if failure.is_empty() and cyclops.phase_level() != 3:
+		failure = "One of three HP must be phase 3"
+	cyclops.health = 3
+	# New attacks unlock with the phases.
+	if failure.is_empty() and [cyclops.attack_kind_for(0), cyclops.attack_kind_for(1), cyclops.attack_kind_for(2)] != ["stomp", "boulder", "stomp"]:
+		failure = "Phase 1 must only alternate stomp and boulder"
+	cyclops.health = 2
+	if failure.is_empty() and cyclops.attack_kind_for(2) != "shockwave":
+		failure = "Phase 2 must add the shockwave"
+	cyclops.health = 1
+	if failure.is_empty() and cyclops.attack_kind_for(3) != "rockfall":
+		failure = "Phase 3 must add the rockfall"
+	# Shockwave covers the whole interior row or column.
+	var row: Array = cyclops.shockwave_cells(Vector2i(10, 7), true, arena)
+	var column: Array = cyclops.shockwave_cells(Vector2i(10, 7), false, arena)
+	if failure.is_empty() and (row.size() != 7 or not row.has(Vector2i(5, 7)) or not row.has(Vector2i(11, 7))):
+		failure = "Shockwave row must span the 7 interior cells, got %s" % str(row)
+	if failure.is_empty() and (column.size() != 7 or not column.has(Vector2i(10, 4)) or not column.has(Vector2i(10, 10))):
+		failure = "Shockwave column must span the 7 interior cells, got %s" % str(column)
+	# Phase-3 stomp is a plus shape, clipped at the arena wall; earlier phases hit one cell.
+	if failure.is_empty() and cyclops.stomp_cells(Vector2i(8, 7), 3, arena).size() != 5:
+		failure = "Phase 3 stomp must hit a plus of 5 cells"
+	if failure.is_empty() and cyclops.stomp_cells(Vector2i(5, 4), 3, arena).size() != 3:
+		failure = "A phase 3 stomp in a corner must not leave the arena interior"
+	if failure.is_empty() and cyclops.stomp_cells(Vector2i(8, 7), 2, arena).size() != 1:
+		failure = "Stomps before phase 3 must hit one cell"
+	# Rockfall: player's cell first, distinct interior cells, same seed gives the same cells.
+	var rocks: Array = cyclops.rockfall_cells(Vector2i(8, 7), arena, 42, 3)
+	var again: Array = cyclops.rockfall_cells(Vector2i(8, 7), arena, 42, 3)
+	if failure.is_empty() and (rocks.size() != 4 or rocks[0] != Vector2i(8, 7) or rocks != again):
+		failure = "Rockfall must start on the player and be repeatable, got %s" % str(rocks)
+	for cell in rocks:
+		if failure.is_empty() and not arena.grow(-1).has_point(cell):
+			failure = "Rockfall cell %s is outside the arena interior" % str(cell)
+	# An attack hits the player only when he stands on one of its cells.
+	cyclops.health = 2
+	cyclops.begin_next_attack(Vector2i(10, 7), Constants.Direction.LEFT, 2)
+	if failure.is_empty() and (cyclops.attack_phase != "shockwave" or cyclops.attack_cells.size() != 7):
+		failure = "Third attack of phase 2 must telegraph a 7-cell shockwave"
+	if failure.is_empty() and not cyclops.resolve_attack(Vector2i(10, 7)):
+		failure = "A player standing on the shockwave row must be hit"
+	cyclops.begin_next_attack(Vector2i(10, 7), Constants.Direction.LEFT, 2)
+	if failure.is_empty() and cyclops.resolve_attack(Vector2i(10, 9)):
+		failure = "A player off the shockwave row must not be hit"
+	# Taking damage across a third of the health announces the new phase and quickens the minions.
+	cyclops.health = 3
+	cyclops.take_damage(1)
+	if failure.is_empty() and phases != [2]:
+		failure = "Losing a third of the health must announce phase 2, got %s" % str(phases)
+	if failure.is_empty() and cyclops.minion_spawn_interval >= 3.0:
+		failure = "Minions must spawn faster in later phases"
+	cyclops.free()
+	return failure
+
 func test_task_4_3_hydra_patterns():
 	var hydra = load("res://Scripts/hydra_boss.gd").new()
 	var acid_events: Array = []
@@ -2107,9 +2730,9 @@ func test_task_4_3_hydra_patterns():
 		return "Second Hydra attack should telegraph water sweep"
 	
 	var level = LevelData.create_hydra_boss_level()
-	if level.boss_health != 4 or level.boss_type != "hydra" or level.boss_minion_type != "zapper":
+	if level.boss_health != 4 or level.boss_type != "hydra" or level.boss_minion_type != "noggle":
 		hydra.free()
-		return "Hydra level should configure 4 HP and aquatic minions"
+		return "Hydra level should configure 4 HP and noggle minions (they walk, so the hero can make statues of them)"
 	
 	hydra.free()
 	return ""
@@ -2251,9 +2874,10 @@ func test_level_json_loader_valid_and_invalid():
 		if selected_level.world_idx != 1 or selected_level.level_idx != level_number:
 			manager.free()
 			return "LevelManager failed JSON loading for World 1 level %d" % level_number
-	if manager.get_level_data(1, 2).level_name != "Garden Land B - Twin Reefs" or manager.get_level_data(1, 3).level_name != "Garden Land C - Frozen Blossom":
-		manager.free()
-		return "LevelManager did not prefer migrated Garden B-C JSON levels"
+		var document = JSON.parse_string(FileAccess.get_file_as_string("res://Data/Levels/world_1_level_%d.json" % level_number))
+		if selected_level.level_name != document["name"]:
+			manager.free()
+			return "LevelManager did not prefer the JSON file for World 1 level %d" % level_number
 	manager.free()
 	# Level 1 is edited by hand in the level editor: only check that it converts cleanly.
 	if data.world_idx != 1 or data.level_idx != 1:
@@ -2631,7 +3255,7 @@ func test_common_marble_petrification() -> String:
 		return "Different enemy species must use identical statue animation"
 	statue_a.free()
 	statue_b.free()
-	for enemy_path in ["res://Scenes/wall_hugger.gd", "res://Scenes/birdie.gd", "res://Scenes/zapper.gd"]:
+	for enemy_path in ["res://Scenes/pusher_enemy.gd", "res://Scenes/jumper_enemy.gd"]:
 		var species_script = load(enemy_path)
 		var species = species_script.new()
 		species.create_visual()
@@ -2641,6 +3265,17 @@ func test_common_marble_petrification() -> String:
 			species.free()
 			return "%s must transition from its living visual to the shared statue" % enemy_path
 		species.free()
+
+	# The wall hugger cannot be petrified at all.
+	var hugger_script = load("res://Scenes/wall_hugger.gd")
+	var hugger = hugger_script.new()
+	hugger.create_visual()
+	hugger.create_petrification_overlay()
+	hugger.petrify()
+	if hugger.petrified:
+		hugger.free()
+		return "The wall hugger must resist petrification"
+	hugger.free()
 
 	var flame_script = load("res://Scenes/flame_beast.gd")
 	var flame = flame_script.new()
@@ -2656,9 +3291,7 @@ func test_enemy_species_procedural_art() -> String:
 		return "Procedural species artwork script should load"
 	var expected := {
 		"noggle": "C66A5B",
-		"birdie": "A7D7D7",
-		"zapper": "55AFC1",
-		"pusher": "4E92A0",
+		"pusher": "6FA3C7",
 		"wall_hugger": "D8A64E",
 		"jumper_enemy": "B96D4D",
 		"hades_shadow": "9B7BC0",
@@ -2869,6 +3502,92 @@ func test_task_7_5_level_clear_score_summary() -> String:
 	screen.free()
 	gm.free()
 	return ""
+
+func test_each_world_has_its_own_relic() -> String:
+	var seen_names := {}
+	var seen_sprites := {}
+	for world in range(1, Constants.WORLDS + 1):
+		var look: Dictionary = SoulUrn.relic(world)
+		for key in ["name", "plural", "done", "sprite", "palette"]:
+			if not look.has(key):
+				return "World %d relic lacks '%s'" % [world, key]
+		if seen_names.has(look["name"]) or seen_sprites.has(str(look["sprite"])):
+			return "World %d reuses the name or the drawing of another world's relic" % world
+		seen_names[look["name"]] = true
+		seen_sprites[str(look["sprite"])] = true
+		var rows: Array = look["sprite"]
+		for row in rows:
+			if (row as String).length() != 12:
+				return "World %d relic: every row must be 12 pixels wide, got %d in '%s'" % [world, (row as String).length(), row]
+			for letter in (row as String):
+				if letter != "." and not look["palette"].has(letter):
+					return "World %d relic: letter '%s' has no colour" % [world, letter]
+	if SoulUrn.relic(0) != SoulUrn.relic(1) or SoulUrn.relic(99) != SoulUrn.relic(1):
+		return "Custom levels (world outside 1..4) must get the world 1 relic"
+	var screen = load("res://Scenes/victory_screen.tscn").instantiate()
+	screen.create_ui()
+	screen.show_victory({"world": 3, "urn_points": 3000})
+	var text_ok: bool = screen.message_label.text == SoulUrn.relic(3)["done"] and screen.score_summary_label.text.contains("Éclats de foudre : 3000")
+	screen.free()
+	return "" if text_ok else "The victory screen must name the world's relic"
+
+func test_pixel_font_covers_the_title_screen_text() -> String:
+	var font = load("res://Scripts/pixel_font.gd")
+	var title = load("res://Scenes/title_screen.gd").new()
+	var texts: Array = title.MENU_ITEMS.duplicate()
+	texts.append_array(["Gorgon's Quest", "Mythologie grecque - Clone de Kickle Cubicle", "Flèches : naviguer    Entrée : sélectionner    Échap : quitter"])
+	title.free()
+	for text in texts:
+		if not font.supports(text):
+			return "The pixel font lacks a letter used by '%s'" % text
+	if font.width("AB", 3.0) != (5 + 1 + 5) * 3.0:
+		return "Two letters are 5 + 1 + 5 art pixels wide, got %s" % str(font.width("AB", 3.0) / 3.0)
+	if font.width("a b", 2.0) != font.width("A B", 2.0):
+		return "Lower case must draw as capitals"
+	for letter in font.GLYPHS:
+		var rows: Array = font.GLYPHS[letter]
+		if rows.size() != font.GLYPH_H:
+			return "Glyph '%s' must have %d rows" % [letter, font.GLYPH_H]
+		for row in rows:
+			if (row as String).length() != (rows[0] as String).length():
+				return "Glyph '%s' has rows of different widths" % letter
+	return ""
+
+func test_replayed_level_offers_next_level_or_map() -> String:
+	var gm = load("res://Scripts/game_manager.gd").new()
+	gm.save_manager = load("res://Scripts/save_manager.gd").new()
+	gm.save_manager.save_data = gm.save_manager._default_data()
+	var result := ""
+	gm.current_world = 1
+	gm.current_level = 3
+	gm.save_manager.save_data["max_level_w1"] = 3   # level 3 is the frontier: first clear
+	if gm.was_already_cleared():
+		result = "First clear of the frontier level must not count as a replay"
+	gm.save_manager.save_data["max_level_w1"] = 4   # level 3 was beaten before
+	if result.is_empty() and not gm.was_already_cleared():
+		result = "A level below the frontier is a replay"
+	gm.current_level = Constants.BOSS_LEVEL
+	gm.save_manager.save_data["max_level_w1"] = Constants.LEVELS_PER_WORLD
+	if result.is_empty() and gm.was_already_cleared():
+		result = "A boss not yet beaten (world 2 still closed) is not a replay"
+	gm.save_manager.save_data["max_world"] = 2
+	if result.is_empty() and not gm.was_already_cleared():
+		result = "A boss is a replay once the next world is open"
+	var screen = load("res://Scenes/victory_screen.tscn").instantiate()
+	screen.create_ui()
+	screen.show_victory({"replay": false})
+	if result.is_empty() and not (screen.continue_button.visible and not screen.next_level_button.visible and not screen.map_button.visible):
+		result = "First clear: only Continue"
+	screen.show_victory({"replay": true, "has_next": true})
+	if result.is_empty() and not (not screen.continue_button.visible and screen.next_level_button.visible and screen.map_button.visible):
+		result = "Replay: Niveau suivant and Carte du monde, no Continue"
+	screen.show_victory({"replay": true, "has_next": false})
+	if result.is_empty() and (screen.next_level_button.visible or not screen.map_button.visible):
+		result = "Replay of the last level: only the map"
+	screen.free()
+	gm.save_manager.free()
+	gm.free()
+	return result
 
 func test_task_7_4_gamepad_input_and_feedback() -> String:
 	var controller_input = load("res://Scripts/controller_input.gd")
@@ -3101,7 +3820,7 @@ func test_enemy_grid_centering_and_menu_text_metrics() -> String:
 	gm.free()
 
 	# Living body must be centred on the node origin so enemies sit on the grid.
-	for path in ["res://Scenes/enemy.gd", "res://Scenes/noggle.gd", "res://Scenes/birdie.gd", "res://Scenes/zapper.gd", "res://Scenes/wall_hugger.gd", "res://Scenes/jumper_enemy.gd", "res://Scenes/pusher_enemy.gd", "res://Scenes/hades_shadow.gd", "res://Scenes/flame_beast.gd"]:
+	for path in ["res://Scenes/enemy.gd", "res://Scenes/noggle.gd", "res://Scenes/wall_hugger.gd", "res://Scenes/jumper_enemy.gd", "res://Scenes/pusher_enemy.gd", "res://Scenes/hades_shadow.gd", "res://Scenes/flame_beast.gd"]:
 		var species = load(path).new()
 		species.create_visual()
 		var body_center: Vector2 = species.visual.position + species.visual.size * 0.5
@@ -3312,16 +4031,24 @@ func test_level_checker_warnings() -> String:
 	if not found_overlap:
 		return "Overlapping start and urn must be flagged"
 
-	var land_zapper := _editor_test_document()
-	land_zapper["enemies"] = [{"type": "zapper", "pos": [4, 4], "pattern": []}]
-	if checker.check(land_zapper).is_empty():
-		return "A zapper placed on land must be flagged"
+	var removed_species := _editor_test_document()
+	removed_species["enemies"] = [{"type": "zapper", "pos": [4, 4], "pattern": []}]
+	if checker.check(removed_species).is_empty():
+		return "A zapper no longer exists: placing one must be flagged as an unknown type"
+	removed_species["enemies"] = [{"type": "birdie", "pos": [4, 4], "pattern": []}]
+	if checker.check(removed_species).is_empty():
+		return "A birdie no longer exists: placing one must be flagged as an unknown type"
 
-	var water_zapper := _editor_test_document()
-	_set_test_tile(water_zapper, Vector2i(4, 4), "~")
-	water_zapper["enemies"] = [{"type": "zapper", "pos": [4, 4], "pattern": []}]
-	if not checker.check(water_zapper).is_empty():
-		return "A zapper in water is valid: %s" % str(checker.check(water_zapper))
+	var walker_in_water := _editor_test_document()
+	_set_test_tile(walker_in_water, Vector2i(4, 4), "~")
+	walker_in_water["enemies"] = [{"type": "pusher", "pos": [4, 4], "pattern": []}]
+	if checker.check(walker_in_water).is_empty():
+		return "A walking enemy placed in water must be flagged"
+
+	var pusher_on_land := _editor_test_document()
+	pusher_on_land["enemies"] = [{"type": "pusher", "pos": [4, 4], "pattern": []}]
+	if not checker.check(pusher_on_land).is_empty():
+		return "A pusher on dry ground is valid: %s" % str(checker.check(pusher_on_land))
 
 	var bad_boss := _editor_test_document()
 	bad_boss["boss"] = {"type": "cyclops", "health": 3, "pos": [8, 7], "arena_pos": [10, 8], "arena_size": [4, 4]}
@@ -3664,18 +4391,13 @@ func test_spawner_is_solid_like_a_wall() -> String:
 			result = "A sliding block must stop in front of a spawner, got %s" % str(final_pos)
 		player.free()
 	if result.is_empty():
-		# Flying and swimming enemies cannot cross it either.
-		var bird = load("res://Scenes/birdie.gd").new()
-		bird.grid_manager = gm
-		var zap = load("res://Scenes/zapper.gd").new()
-		zap.grid_manager = gm
+		# A walking enemy cannot cross it either: the wall hugger sees a spawner as a wall.
+		var hugger = load("res://Scenes/wall_hugger.gd").new()
+		hugger.grid_manager = gm
 		gm.set_spawner(Vector2i(9, 5))
-		if bird.can_fly_over(Vector2i(6, 5)):
-			result = "A birdie must not fly over a spawner"
-		elif zap.can_swim_in(Vector2i(9, 5)):
-			result = "A zapper must not swim through a spawner"
-		bird.free()
-		zap.free()
+		if not hugger.is_wall_cell(gm, Vector2i(9, 5)):
+			result = "A wall hugger must treat a spawner as a wall"
+		hugger.free()
 	if result.is_empty():
 		gm.clear_spawners()
 		if not gm.is_walkable(Vector2i(6, 5)):

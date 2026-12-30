@@ -51,7 +51,7 @@
 	"spawners": [
 		{"type": "noggle", "pos": [1, 3], "pattern": ["right", "left"], "interval": 5.2},
 		{"type": "wall_hugger", "pos": [37, 3], "pattern": ["right", "left"], "interval": 8.0},
-		{"type": "birdie", "pos": [31, 7], "pattern": ["right", "left"], "interval": 8.0},
+		{"type": "noggle", "pos": [31, 7], "pattern": ["right", "left"], "interval": 8.0},
 		{"type": "noggle", "pos": [7, 13], "pattern": ["right", "left"], "interval": 5.2},
 		{"type": "hades_shadow", "pos": [37, 27], "pattern": ["right", "left"], "interval": 10.0},
 		{"type": "noggle", "pos": [1, 29], "pattern": ["right", "left"], "interval": 5.2},
